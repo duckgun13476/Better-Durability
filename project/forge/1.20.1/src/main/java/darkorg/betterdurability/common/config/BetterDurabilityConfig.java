@@ -68,28 +68,28 @@ public abstract class BetterDurabilityConfig {
         }
     }
 
-    private static List<Item> blacklist;
-
-    public static boolean isBlacklisted(Item pItem) {
-        if (BetterDurabilityConfig.blacklist == null) {
-            BetterDurabilityConfig.blacklist = BetterDurabilityConfig.parseItemListConfig(BetterDurabilityConfig.GAMEPLAY.blacklist);
-        }
-        return BetterDurabilityConfig.blacklist.contains(pItem);
+    public static boolean isBlacklisted(Item item) {
+        return parseItemList(PolicyConfig.get("gameplay.blacklist",
+                "minecraft:carrot_on_a_stick,minecraft:warped_fungus_on_a_stick")).contains(item);
     }
 
     public static boolean isDeployerConsumable(Item pItem) {
-        String configuredIds = BetterDurabilityConfig.GAMEPLAY.deployerConsumableItems.get().replaceAll("\\s+", "");
+        String configuredIds = PolicyConfig.get("gameplay.deployerConsumableItems", DEFAULT_DEPLOYER_CONSUMABLE_ITEMS).replaceAll("\\s+", "");
         String itemId = BuiltInRegistries.ITEM.getKey(pItem).toString();
         if (configuredIds.equals(LEGACY_DEFAULT_DEPLOYER_CONSUMABLE_ITEMS) && AE2_FLUIX_TOOL_IDS.contains(itemId)) {
             return true;
         }
-        return BetterDurabilityConfig.parseItemListConfig(BetterDurabilityConfig.GAMEPLAY.deployerConsumableItems).contains(pItem);
+        return parseItemList(configuredIds).contains(pItem);
     }
 
     public static List<Item> parseItemListConfig(ConfigValue<String> pConfigList) {
+        return parseItemList(pConfigList.get());
+    }
+
+    private static List<Item> parseItemList(String raw) {
         List<Item> items = new ArrayList<>();
         //Strip all white-spaces from the config value
-        String config = pConfigList.get().replaceAll("\\s+", "");
+        String config = raw.replaceAll("\\s+", "");
         if (!config.isEmpty()) {
             if (config.matches("^(\\w+:\\w+,)*(\\w+:\\w+)$")) {
                 String[] split = config.split(",");

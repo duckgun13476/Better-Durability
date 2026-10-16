@@ -60,12 +60,12 @@ public final class DeployerToolPolicy {
     }
 
     public static boolean destroysWhenBroken(ItemStack stack) {
-        if (PROTECT_ENCHANTED_ITEMS.get() && stack.isEnchanted()) {
+        if (darkorg.betterdurability.config.PolicyConfig.get("deployer.protectEnchantedItems", true) && stack.isEnchanted()) {
             return false;
         }
 
         Item item = stack.getItem();
-        List<? extends String> configuredIds = CONSUMABLE_ITEM_IDS.get();
+        List<? extends String> configuredIds = darkorg.betterdurability.config.PolicyConfig.get("deployer.consumableItemIds", DEFAULT_CONSUMABLE_ITEM_IDS);
         List<? extends String> effectiveIds = configuredIds.equals(LEGACY_DEFAULT_CONSUMABLE_ITEM_IDS)
                 ? DEFAULT_CONSUMABLE_ITEM_IDS
                 : configuredIds;

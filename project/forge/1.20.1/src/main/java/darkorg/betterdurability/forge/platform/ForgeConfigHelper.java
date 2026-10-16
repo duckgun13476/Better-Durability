@@ -32,16 +32,7 @@ public final class ForgeConfigHelper implements IConfigHelper {
 
     @Override
     public void initListeners() {
-        BetterDurabilityForge.MOD_EVENT_BUS.addListener((ModConfigEvent.Loading pEvent) -> {
-            BetterDurability.LOGGER.debug("Loading mod config file: {}", pEvent.getConfig().getFileName());
-        });
-
-        BetterDurabilityForge.MOD_EVENT_BUS.addListener((ModConfigEvent.Reloading pEvent) -> {
-            BetterDurability.LOGGER.debug("Reloading mod config file: {}", pEvent.getConfig().getFileName());
-        });
-
-        BetterDurabilityForge.MOD_EVENT_BUS.addListener((ModConfigEvent.Unloading pEvent) -> {
-            BetterDurability.LOGGER.debug("Unloading mod config file: {}", pEvent.getConfig().getFileName());
-        });
+        darkorg.betterdurability.common.config.PolicyConfig.bind(
+                BetterDurabilityConfig.GAMEPLAY_SPEC, BetterDurabilityForge.MOD_EVENT_BUS);
     }
 }

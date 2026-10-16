@@ -1,5 +1,13 @@
 # Changelog
 
+#### v1.3.13 — Beta
+
+- Added `lightingwand:wand` to the default protected-item whitelist on NeoForge 1.21.1.
+- Made runtime policy replacement atomic so gameplay threads never observe partially reloaded lists.
+- Live changes to the effective server configuration are now synchronized to connected clients, keeping tooltip behavior consistent without reconnecting.
+- All five build targets use immutable reload snapshots and live client updates; legacy option names remain compatible.
+- The log now reports the effective configuration path whenever the configuration is loaded or reloaded.
+
 #### v1.3.12 — Beta
 
 This beta release uses version 1.3.12 across Forge 1.16.5, Forge 1.18.2, Forge 1.19.2, Forge 1.20.1, and NeoForge 1.21.1.

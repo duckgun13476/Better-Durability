@@ -10,6 +10,6 @@ import org.spongepowered.asm.mixin.injection.ModifyConstant;
 public class MixinItem {
     @ModifyConstant(method = "getDestroySpeed", constant = @Constant(floatValue = 1.0F))
     private float BetterDurability$getDestroySpeed(float pOriginalSpeed) {
-        return BetterDurabilityConfig.GAMEPLAY.defaultItemDestroySpeed.get().floatValue();
+        return darkorg.betterdurability.common.config.PolicyConfig.get("gameplay.defaultItemDestroySpeed", 1.0).floatValue();
     }
 }

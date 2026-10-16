@@ -15,6 +15,8 @@ public class BetterDurability {
 
     public BetterDurability() {
         ModLoadingContext.get().registerConfig(ModConfig.Type.SERVER, DeployerToolPolicy.SERVER_CONFIG);
+        darkorg.betterdurability.config.PolicyConfig.bind(DeployerToolPolicy.SERVER_CONFIG,
+                net.minecraftforge.fml.javafmlmod.FMLJavaModLoadingContext.get().getModEventBus());
         forgeBus.register(this);
     }
 }

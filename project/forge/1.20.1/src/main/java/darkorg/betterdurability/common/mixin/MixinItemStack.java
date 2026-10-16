@@ -133,7 +133,7 @@ public abstract class MixinItemStack implements UnbreakableItemStack {
     @Inject(method = "getDestroySpeed", at = @At(value = "HEAD"), cancellable = true)
     public void BetterDurability$getDestroySpeed(BlockState pBlockState, CallbackInfoReturnable<Float> pCallbackInfoReturnable) {
         if (this.betterDurability$isBroken()) {
-            float defaultItemBrokenSpeed = BetterDurabilityConfig.GAMEPLAY.defaultItemBrokenDestroySpeed.get().floatValue();
+            float defaultItemBrokenSpeed = darkorg.betterdurability.common.config.PolicyConfig.get("gameplay.defaultItemBrokenDestroySpeed", 1.0).floatValue();
             pCallbackInfoReturnable.setReturnValue(defaultItemBrokenSpeed);
         }
     }

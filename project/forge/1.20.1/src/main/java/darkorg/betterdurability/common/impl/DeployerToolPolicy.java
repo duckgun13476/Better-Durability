@@ -19,7 +19,7 @@ public final class DeployerToolPolicy {
 
     /** Configured tools are deliberately consumable in a Create Deployer. */
     public static boolean destroysWhenBroken(ItemStack stack) {
-        if (BetterDurabilityConfig.GAMEPLAY.protectEnchantedItems.get() && stack.isEnchanted()) {
+        if (darkorg.betterdurability.common.config.PolicyConfig.get("gameplay.protectEnchantedItems", true) && stack.isEnchanted()) {
             return false;
         }
 

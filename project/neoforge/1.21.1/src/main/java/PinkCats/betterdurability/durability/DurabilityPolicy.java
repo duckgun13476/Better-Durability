@@ -17,14 +17,11 @@ public final class DurabilityPolicy {
     }
 
     public static boolean isBlacklisted(Item item, VanillaDamageableType type) {
-        return ConfigurationHandler.DISABLED_CATEGORIES.contains(type.category)
-                || ConfigurationHandler.DISABLED_TYPES.contains(type)
-                || ConfigurationHandler.BLACKLISTED_ITEMS.contains(item);
+        return ConfigurationHandler.isBlacklisted(item, type);
     }
 
     public static boolean isWhitelisted(Item item) {
-        return ConfigurationHandler.WHITELISTED_ITEMS.contains(item)
-                && !ConfigurationHandler.BLACKLISTED_ITEMS.contains(item);
+        return ConfigurationHandler.isWhitelisted(item);
     }
 
     /**

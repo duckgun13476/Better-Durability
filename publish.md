@@ -79,5 +79,7 @@ with continued attribution provided in the included license.
 ## Configuration
 
 Gameplay settings are server-side. Use the generated
-`betterdurability-gameplay.toml` configuration file to define item and category
-blacklists or whitelists.
+`config/betterdurability-server.toml` file to define item and category
+blacklists or whitelists. Existing worlds that already contain
+`world/serverconfig/betterdurability-server.toml` continue to use that
+world-specific override until it is removed.

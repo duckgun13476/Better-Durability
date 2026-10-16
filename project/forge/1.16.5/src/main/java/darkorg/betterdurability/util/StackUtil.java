@@ -7,10 +7,12 @@ import static darkorg.betterdurability.util.ItemUtil.*;
 
 public class StackUtil {
     public static boolean isBroken(ItemStack stack) {
+        if (!darkorg.betterdurability.config.PolicyConfig.get("gameplay.enabled", true)) return false;
         return isInvalidLeftClickBlock(stack) || isInvalidLeftClickEntity(stack) || isInvalidRightClickBlock(stack) || isInvalidRightClickEntity(stack) || isInvalidRightClickItem(stack);
     }
 
     public static boolean isInvalidLeftClickBlock(ItemStack stack) {
+        if (!darkorg.betterdurability.config.PolicyConfig.get("gameplay.enabled", true)) return false;
         if (stack.isDamageableItem()) {
             int durability = stack.getMaxDamage();
             int durabilityLost = stack.getDamageValue();
@@ -29,6 +31,7 @@ public class StackUtil {
     }
 
     public static boolean isInvalidLeftClickEntity(ItemStack stack) {
+        if (!darkorg.betterdurability.config.PolicyConfig.get("gameplay.enabled", true)) return false;
         if (stack.isDamageableItem()) {
             int durability = stack.getMaxDamage();
             int durabilityLost = stack.getDamageValue();
@@ -47,6 +50,7 @@ public class StackUtil {
     }
 
     public static boolean isInvalidRightClickItem(ItemStack stack) {
+        if (!darkorg.betterdurability.config.PolicyConfig.get("gameplay.enabled", true)) return false;
         if (stack.isDamageableItem()) {
             int durability = stack.getMaxDamage();
             int durabilityLost = stack.getDamageValue();
@@ -68,6 +72,7 @@ public class StackUtil {
     }
 
     public static boolean isInvalidRightClickBlock(ItemStack stack) {
+        if (!darkorg.betterdurability.config.PolicyConfig.get("gameplay.enabled", true)) return false;
         if (stack.isDamageableItem()) {
             int durability = stack.getMaxDamage();
             int durabilityLost = stack.getDamageValue();
@@ -83,6 +88,7 @@ public class StackUtil {
     }
 
     public static boolean isInvalidRightClickEntity(ItemStack stack) {
+        if (!darkorg.betterdurability.config.PolicyConfig.get("gameplay.enabled", true)) return false;
         if (stack.isDamageableItem()) {
             int durability = stack.getMaxDamage();
             int durabilityLost = stack.getDamageValue();
