@@ -132,7 +132,7 @@ public abstract class MixinItemStack implements UnbreakableItemStack {
      */
     @Inject(method = "getDestroySpeed", at = @At(value = "HEAD"), cancellable = true)
     public void BetterDurability$getDestroySpeed(BlockState pBlockState, CallbackInfoReturnable<Float> pCallbackInfoReturnable) {
-        if (this.betterDurability$isBroken()) {
+        if (this.betterDurability$isBroken() && !darkorg.betterdurability.common.impl.BrokenToolPolicy.isBrokenTool((ItemStack) (Object) this)) {
             float defaultItemBrokenSpeed = darkorg.betterdurability.common.config.PolicyConfig.get("gameplay.defaultItemBrokenDestroySpeed", 1.0).floatValue();
             pCallbackInfoReturnable.setReturnValue(defaultItemBrokenSpeed);
         }
@@ -143,7 +143,7 @@ public abstract class MixinItemStack implements UnbreakableItemStack {
      */
     @Inject(method = "isCorrectToolForDrops", at = @At(value = "HEAD"), cancellable = true)
     public void BetterDurability$isCorrectToolForDrops(BlockState pBlockState, CallbackInfoReturnable<Boolean> pCallbackInfoReturnable) {
-        if (this.betterDurability$isBroken()) {
+        if (this.betterDurability$isBroken() && !darkorg.betterdurability.common.impl.BrokenToolPolicy.isBrokenTool((ItemStack) (Object) this)) {
             pCallbackInfoReturnable.setReturnValue(false);
         }
     }
@@ -151,10 +151,15 @@ public abstract class MixinItemStack implements UnbreakableItemStack {
     /**
      * Discard attribute modifiers.
      */
-    @Inject(method = "getAttributeModifiers", at = @At(value = "HEAD"), cancellable = true)
+    @Inject(method = "getAttributeModifiers", at = @At(value = "RETURN"), cancellable = true)
     private void BetterDurability$getAttributeModifiers(EquipmentSlot pEquipmentSlot, CallbackInfoReturnable<Multimap<Attribute, AttributeModifier>> pCallbackInfoReturnable) {
         if (this.betterDurability$isBroken()) {
-            pCallbackInfoReturnable.setReturnValue(ImmutableMultimap.of());
+            pCallbackInfoReturnable.setReturnValue(darkorg.betterdurability.common.impl.BrokenToolPolicy.isBrokenTool((ItemStack) (Object) this)
+                    ? com.google.common.collect.ImmutableMultimap.copyOf(
+                        com.google.common.collect.Multimaps.filterKeys(pCallbackInfoReturnable.getReturnValue(),
+                            attribute -> attribute == net.minecraft.world.entity.ai.attributes.Attributes.ATTACK_DAMAGE
+                                || attribute == net.minecraft.world.entity.ai.attributes.Attributes.ATTACK_SPEED))
+                    : ImmutableMultimap.of());
         }
     }
 }

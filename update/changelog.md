@@ -2,6 +2,11 @@
 
 #### v1.3.13 — Beta
 
+- Broken hand-held tools and weapons can now mine and perform melee attacks at one quarter of their unenchanted strength across all five targets.
+- Broken tool enchantment effects are disabled without deleting the stored enchantments; repairing the item restores their effects.
+- Broken item names and enchantment tooltips retain their red warning presentation.
+- Armor, shields, and Create Deployer stop/consumption rules keep their existing behavior.
+
 - Added `lightingwand:wand` to the default protected-item whitelist on NeoForge 1.21.1.
 - Made runtime policy replacement atomic so gameplay threads never observe partially reloaded lists.
 - Live changes to the effective server configuration are now synchronized to connected clients, keeping tooltip behavior consistent without reconnecting.

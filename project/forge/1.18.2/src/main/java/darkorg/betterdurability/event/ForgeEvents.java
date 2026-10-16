@@ -13,7 +13,7 @@ public class ForgeEvents {
     @SubscribeEvent
     public static void onLeftClickBlock(PlayerEvent.BreakSpeed event) {
         if (event.getState().getBlock().getSpeedFactor() != 0.0F) {
-            if (StackUtil.isInvalidLeftClickBlock(event.getPlayer().getMainHandItem())) {
+            if (!darkorg.betterdurability.util.BrokenToolPolicy.isBrokenTool(event.getPlayer().getMainHandItem()) && StackUtil.isInvalidLeftClickBlock(event.getPlayer().getMainHandItem())) {
                 event.setCanceled(true);
             }
         }
@@ -21,7 +21,7 @@ public class ForgeEvents {
 
     @SubscribeEvent
     public static void onLeftClickEntity(AttackEntityEvent event) {
-        if (StackUtil.isInvalidLeftClickEntity(event.getPlayer().getMainHandItem())) {
+        if (!darkorg.betterdurability.util.BrokenToolPolicy.isBrokenTool(event.getPlayer().getMainHandItem()) && StackUtil.isInvalidLeftClickEntity(event.getPlayer().getMainHandItem())) {
             event.setCanceled(true);
         }
     }

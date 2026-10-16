@@ -1,14 +1,17 @@
 buildscript {
     repositories {
         maven { url = 'https://maven.minecraftforge.net' }
+        maven { url = 'https://repo.spongepowered.org/repository/maven-public/' }
         mavenCentral()
     }
     dependencies {
+        classpath 'org.spongepowered:mixingradle:0.7-SNAPSHOT'
         classpath group: 'net.minecraftforge.gradle', name: 'ForgeGradle', version: '5.1.77'
     }
 }
 apply from: project.file('../../../gradle/bdc-property-loader.gradle')
 apply plugin: 'net.minecraftforge.gradle'
+apply plugin: 'org.spongepowered.mixin'
 
 version = "${minecraft_version}-${mod_version}"
 group = mod_group_id
@@ -60,6 +63,7 @@ sourceSets.main.resources {
 }
 
 dependencies {
+    annotationProcessor "org.spongepowered:mixin:0.8.5:processor"
     minecraft "net.minecraftforge:forge:${minecraft_version}-${forge_version}"
 }
 
@@ -80,3 +84,8 @@ jar.finalizedBy('reobfJar')
 tasks.withType(JavaCompile).configureEach {
     options.encoding = 'UTF-8'
 }
+
+sourceSets.main.java.srcDir project.file('../../../common/src/main/java')
+
+mixin { add sourceSets.main, 'betterdurability.refmap.json'; config 'betterdurability.mixins.json' }
+jar.manifest.attributes('MixinConfigs': 'betterdurability.mixins.json')

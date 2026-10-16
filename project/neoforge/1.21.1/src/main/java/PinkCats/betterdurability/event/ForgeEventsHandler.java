@@ -17,7 +17,7 @@ public class ForgeEventsHandler {
         if (event.getState().getBlock().getSpeedFactor() != 0.0F) {
         ItemStack targetStack = event.getEntity().getMainHandItem();
         if (!targetStack.isDamageableItem()) return;
-        if (!DurabilityPolicy.canUseTool(targetStack,
+        if (!PinkCats.betterdurability.durability.BrokenToolPolicy.isBrokenTool(targetStack) && !DurabilityPolicy.canUseTool(targetStack,
                 ItemDurabilityEvent.ItemUsage.Type.TOOL_LEFT_CLICK_BLOCK)) { event.setCanceled(true); }
         }
     }
@@ -26,7 +26,7 @@ public class ForgeEventsHandler {
     public static void onLeftClickEntity(AttackEntityEvent event) {
         ItemStack targetStack = event.getEntity().getMainHandItem();
         if (!targetStack.isDamageableItem()) return;
-        if (!DurabilityPolicy.canUseTool(targetStack,
+        if (!PinkCats.betterdurability.durability.BrokenToolPolicy.isBrokenTool(targetStack) && !DurabilityPolicy.canUseTool(targetStack,
                 ItemDurabilityEvent.ItemUsage.Type.TOOL_LEFT_CLICK_ENTITY)) { event.setCanceled(true); }
     }
 

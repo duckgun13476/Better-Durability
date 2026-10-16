@@ -46,10 +46,15 @@ public abstract class MixinItemStack {
         }
     }
 
-    @Inject(method = "getAttributeModifiers", at = @At("HEAD"), cancellable = true)
+    @Inject(method = "getAttributeModifiers", at = @At("RETURN"), cancellable = true)
     private void betterDurability$discardBrokenAttributes(EquipmentSlot slot, CallbackInfoReturnable<Multimap<Attribute, AttributeModifier>> cir) {
         if (StackUtil.isBroken((ItemStack) (Object) this)) {
-            cir.setReturnValue(ImmutableMultimap.of());
+            cir.setReturnValue(darkorg.betterdurability.util.BrokenToolPolicy.isBrokenTool((ItemStack) (Object) this)
+                    ? com.google.common.collect.ImmutableMultimap.copyOf(
+                        com.google.common.collect.Multimaps.filterKeys(cir.getReturnValue(),
+                            attribute -> attribute == net.minecraft.world.entity.ai.attributes.Attributes.ATTACK_DAMAGE
+                                || attribute == net.minecraft.world.entity.ai.attributes.Attributes.ATTACK_SPEED))
+                    : ImmutableMultimap.of());
         }
     }
 }

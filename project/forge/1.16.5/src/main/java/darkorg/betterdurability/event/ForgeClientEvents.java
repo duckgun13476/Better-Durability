@@ -18,6 +18,10 @@ public class ForgeClientEvents {
     public static void onItemTooltip(ItemTooltipEvent event) {
         List<ITextComponent> tooltip = event.getToolTip();
         if (StackUtil.isBroken(event.getItemStack())) {
+            int enchantmentLines = Math.min(event.getItemStack().getEnchantmentTags().size(), tooltip.size() - 1);
+            for (int index = 1; index <= enchantmentLines; index++) {
+                tooltip.set(index, tooltip.get(index).copy().withStyle(TextFormatting.RED));
+            }
             tooltip.add(0, new TranslationTextComponent("tooltip.betterdurability.broken").withStyle(TextFormatting.RED));
         }
     }

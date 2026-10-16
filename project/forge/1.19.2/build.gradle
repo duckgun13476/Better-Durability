@@ -95,3 +95,5 @@ jar.finalizedBy('reobfJar')
 tasks.withType(JavaCompile).configureEach {
     options.encoding = 'UTF-8'
 }
+
+sourceSets.main.java.srcDir project.file('../../../common/src/main/java')

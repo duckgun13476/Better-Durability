@@ -20,7 +20,12 @@ public abstract class MixinItemStack {
             ServerPlayer player,
             CallbackInfoReturnable<Boolean> cir
     ) {
+        ItemStack held = (ItemStack) (Object) this;
         if (!DeployerToolPolicy.isDeployer(player)) {
+            if (darkorg.betterdurability.util.BrokenToolPolicy.isBrokenTool(held)) {
+                held.setDamageValue(held.getMaxDamage() - StackUtil.getBrokenThreshold(held));
+                cir.setReturnValue(false);
+            }
             return;
         }
 
@@ -31,5 +36,14 @@ public abstract class MixinItemStack {
 
         stack.setDamageValue(stack.getMaxDamage() - StackUtil.getBrokenThreshold(stack));
         cir.setReturnValue(false);
+    }
+    @Inject(method = "getHoverName", at = @At("RETURN"), cancellable = true)
+    private void betterdurability$brokenName(CallbackInfoReturnable<net.minecraft.network.chat.Component> cir) {
+        if (StackUtil.isBroken((ItemStack) (Object) this)) {
+            cir.setReturnValue(cir.getReturnValue().copy()
+                    .append(new net.minecraft.network.chat.TextComponent(" "))
+                    .append(new net.minecraft.network.chat.TranslatableComponent("tooltip.betterdurability.broken_suffix")
+                            .withStyle(net.minecraft.ChatFormatting.RED)));
+        }
     }
 }

@@ -74,3 +74,5 @@ tasks.named('jar', Jar).configure {
 tasks.withType(JavaCompile).configureEach { options.encoding = 'UTF-8' }
 
 apply from: rootProject.file('gradle/bdc-publishing.gradle')
+
+sourceSets.main.java.srcDir rootProject.file('common/src/main/java')

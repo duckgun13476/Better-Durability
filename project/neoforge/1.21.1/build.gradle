@@ -78,3 +78,5 @@ tasks.named('jar', Jar).configure {
 }
 
 apply from: rootProject.file('gradle/bdc-publishing.gradle')
+
+sourceSets.main.java.srcDir rootProject.file('common/src/main/java')

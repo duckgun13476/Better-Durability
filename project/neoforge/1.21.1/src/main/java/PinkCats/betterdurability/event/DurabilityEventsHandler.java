@@ -52,7 +52,12 @@ public class DurabilityEventsHandler {
         VanillaDamageableType itemType = VanillaDamageableType.getTypeByItem(item);
         if ((itemType != null && itemType.isItemBroken(stack) && !DurabilityPolicy.isBlacklisted(item, itemType))
                 || VanillaDamageableType.isWhitelistedItemKnownBroken(stack)) {
-            event.clearModifiers();
+            if (PinkCats.betterdurability.durability.BrokenToolPolicy.isBrokenTool(stack)) {
+                event.removeIf(entry -> !entry.attribute().equals(net.minecraft.world.entity.ai.attributes.Attributes.ATTACK_DAMAGE)
+                        && !entry.attribute().equals(net.minecraft.world.entity.ai.attributes.Attributes.ATTACK_SPEED));
+            } else {
+                event.clearModifiers();
+            }
         }
     }
 
