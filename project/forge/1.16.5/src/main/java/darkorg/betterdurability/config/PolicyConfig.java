@@ -58,7 +58,10 @@ public final class PolicyConfig {
     private static void receive(Update update, Supplier<NetworkEvent.Context> supplier) {
         NetworkEvent.Context context = supplier.get();
         context.enqueueWork(() -> {
-            if (ServerLifecycleHooks.getCurrentServer() == null) apply(update.toml);
+            if (ServerLifecycleHooks.getCurrentServer() == null) {
+                apply(update.toml);
+                LOGGER.info("[Better Durability] Applied live server policy update");
+            }
         });
         context.setPacketHandled(true);
     }

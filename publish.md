@@ -1,6 +1,6 @@
 # BetterDurabilityCommunity
 
-## Multi-Version Release
+## 1.3.20 Beta
 
 BetterDurabilityCommunity is now available for:
 
@@ -18,10 +18,18 @@ of disappearing.
 
 - Broken items are clearly marked with a red localized **(Broken)** suffix.
 - Broken armor remains equipped but no longer provides armor or toughness.
-- Broken tools and weapons lose their normal attribute bonuses.
+- Broken handheld tools mine and deal direct melee damage at one quarter of
+  their unenchanted strength. Mining speed is capped at an unenchanted stone
+  pickaxe's speed on the same block.
+- Broken tools cannot chain mine with FTB Ultimine, Ore Excavation, or Vein
+  Mining. Active chains stop when the held tool becomes broken.
 - Enchantments are retained; their tooltip entries turn red while the item is
   broken.
 - Broken Frost Walker boots no longer freeze water until repaired.
+- Broken-tool enchantment effects are suppressed without deleting enchantments;
+  repairing the item restores them.
+- Server policy reloads are atomic and synchronized to connected clients without
+  reconnecting. Logs identify the effective configuration file.
 - Configured Create Deployer consumables disappear when exhausted, while
   protected tools remain broken and stop the machine.
 - Enchanted Deployer tools are protected by default, even when their item IDs
@@ -29,9 +37,8 @@ of disappearing.
   configuration.
 - The default Deployer consumables include wooden, stone, and iron tools plus
   all five Applied Energistics 2 Fluix tools on supported versions.
-- The Forge 1.19.2 build now includes the same broken-item presentation,
-  armor handling, attribute removal, and durability protection as the modern
-  releases.
+- The same emergency-tool behavior and chain-mining guards are available on
+  all five maintained targets.
 
 BetterDurabilityCommunity prevents supported tools, weapons, armor, shields,
 and other damageable equipment from disappearing when their durability is
@@ -78,8 +85,9 @@ with continued attribution provided in the included license.
 
 ## Configuration
 
-Gameplay settings are server-side. Use the generated
-`config/betterdurability-server.toml` file to define item and category
-blacklists or whitelists. Existing worlds that already contain
-`world/serverconfig/betterdurability-server.toml` continue to use that
-world-specific override until it is removed.
+Gameplay settings are server-side; available options and generated filenames
+vary by target version. Loading and reload logs identify the effective file.
+On NeoForge 1.21.1, use `config/betterdurability-server.toml` unless an existing
+`world/serverconfig/betterdurability-server.toml` override is active. Policy
+changes are applied atomically and synchronized to connected clients without
+reconnecting.

@@ -1,8 +1,9 @@
 # BetterDurabilityCommunity
 
 BetterDurabilityCommunity preserves supported tools and equipment when their
-durability is exhausted. Instead of disappearing, an item enters a disabled
-**Broken** state and can be used again after it is repaired.
+durability is exhausted. Instead of disappearing, an item enters a **Broken**
+state. Broken handheld tools retain limited emergency use; repairing restores
+their normal performance.
 
 ## Supported versions
 
@@ -22,13 +23,17 @@ the same hooks as modern versions.
 - Preserves supported tools, weapons, armor, shields, and other damageable
   equipment at their broken durability threshold.
 - Marks broken items with a red localized **(Broken)** suffix.
-- Removes the normal combat, mining, armor, toughness, and shielding benefits
-  of broken equipment.
+- Reduces broken handheld mining speed and direct melee damage to one quarter
+  of their unenchanted strength. Mining speed cannot exceed an unenchanted stone
+  pickaxe's speed on the same block.
+- Removes armor, toughness, and shielding benefits from broken equipment.
 - Keeps enchantments on the item and renders their tooltip entries in red while
   broken, while suppressing effects that must not remain active, including
   Frost Walker on broken boots.
 - Provides server-side item and category blacklists/whitelists.
 - Does not attach extra tag data to mark an item as broken.
+- Prevents broken tools from chain mining with FTB Ultimine, Ore Excavation,
+  or Vein Mining, including when a tool becomes broken during an active chain.
 
 ## Create automation
 
@@ -56,6 +61,10 @@ Forge 1.20.1, and NeoForge 1.21.1.
 Gameplay settings are server-side. Use the generated configuration file for
 your version to control protected items and the Create Deployer consumable
 list.
+
+Changes to the effective server configuration are applied atomically and sent
+to already-connected clients; reconnecting is not required. Loading and reload
+logs identify the effective file path, including world/serverconfig overrides.
 
 ## Project origin
 

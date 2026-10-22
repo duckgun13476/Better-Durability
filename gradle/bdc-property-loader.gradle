@@ -49,3 +49,6 @@ if (!project.hasProperty('release_version')) {
 if (!project.hasProperty('mod_version')) {
     project.ext.set('mod_version', project.findProperty('release_version').toString())
 }
+if (project.findProperty('mod_version').toString() != project.findProperty('release_version').toString()) {
+    throw new GradleException("BDC version mismatch in ${project.path}: mod_version must match shared release_version; remove the per-version override")
+}
