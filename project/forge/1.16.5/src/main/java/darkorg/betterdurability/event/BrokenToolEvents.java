@@ -19,7 +19,9 @@ public final class BrokenToolEvents {
         if (BrokenToolPolicy.isBrokenTool(stack) && !event.isCanceled()) {
             // Start from the item's unenchanted speed, never an efficiency-boosted final speed.
             float base = BrokenToolPolicy.baseMiningSpeed(stack, event.getState());
-            event.setNewSpeed(BrokenToolRules.reduced(base));
+            float cap = net.minecraft.item.Items.STONE_PICKAXE.getDestroySpeed(
+                    new ItemStack(net.minecraft.item.Items.STONE_PICKAXE), event.getState());
+            event.setNewSpeed(BrokenToolRules.miningSpeed(base, cap));
         }
     }
 

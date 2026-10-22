@@ -3,6 +3,7 @@
 #### v1.3.13 — Beta
 
 - Broken hand-held tools and weapons can now mine and perform melee attacks at one quarter of their unenchanted strength across all five targets.
+- Broken tool mining speed is capped at an unenchanted stone pickaxe's base speed on the same block, preventing high-stat tools from bypassing the penalty.
 - Broken tool enchantment effects are disabled without deleting the stored enchantments; repairing the item restores their effects.
 - Broken item names and enchantment tooltips retain their red warning presentation.
 - Armor, shields, and Create Deployer stop/consumption rules keep their existing behavior.
