@@ -6,6 +6,7 @@
     "EnchantmentMixin",
     "ItemStackMixin",
     "LivingEntityMixin",
+    "compat.ftbultimine.FTBUltimineMixin",
     "compat.create.CreateBeltDeployerCallbacksMixin",
     "compat.create.CreateDeployerHandlerMixin"
   ],
