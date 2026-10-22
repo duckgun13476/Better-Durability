@@ -5,6 +5,8 @@
   "refmap": "betterdurability.refmap.json",
   "compatibilityLevel": "JAVA_17",
   "mixins": [
+    "compat.oreexcavation.MiningAgentMixin",
+    "compat.oreexcavation.MiningSchedulerMixin",
     "compat.ftbultimine.FTBUltimineMixin",
     "BrokenToolEnchantmentsMixin",
     "compat.create.CreateDeployerHandlerMixin",

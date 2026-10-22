@@ -4,6 +4,6 @@
   "package": "darkorg.betterdurability.mixin",
   "refmap": "betterdurability.refmap.json",
   "compatibilityLevel": "JAVA_8",
-  "mixins": ["BrokenToolEnchantmentsMixin", "BrokenToolStackMixin", "compat.ftbultimine.FTBUltimineMixin"],
+  "mixins": ["BrokenToolEnchantmentsMixin", "BrokenToolStackMixin", "compat.ftbultimine.FTBUltimineMixin", "compat.oreexcavation.MiningAgentMixin", "compat.oreexcavation.MiningSchedulerMixin"],
   "injectors": {"defaultRequire": 1}
 }
