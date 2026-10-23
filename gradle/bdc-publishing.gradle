@@ -172,8 +172,6 @@ ext.bdcReadPublishOptionalDependencies = {
 }
 
 ext.bdcReadPublishArtifactFile = {
-    String artifactProjectDirectory = project.findProperty('bdc_publish_artifact_project_dir')?.toString()?.trim()
-    File artifactProject = artifactProjectDirectory ? new File(bdcPublishingRepositoryRootDir, artifactProjectDirectory) : project.projectDir
     String configuredPattern = project.findProperty('bdc_publish_artifact_file_pattern')?.toString()?.trim()
     String artifactFileName = configuredPattern ?: "{mod_id}-{mod_version}-{loader}-{minecraft_version}.jar"
     [
@@ -185,7 +183,7 @@ ext.bdcReadPublishArtifactFile = {
     if (artifactFileName.isEmpty() || artifactFileName.contains('/') || artifactFileName.contains('\\')) {
         throw new GradleException("Invalid bdc_publish_artifact_file_pattern for ${project.path}: ${artifactFileName}")
     }
-    return new File(artifactProject, "build/libs/${artifactFileName}")
+    return new File(bdcPublishingRepositoryRootDir, "output/${mod_version}/${artifactFileName}")
 }
 
 // 发布前强制检查最终 jar 是否真实生成，避免平台产物缺失时继续上传其他版本。

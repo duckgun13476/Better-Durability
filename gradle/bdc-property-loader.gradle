@@ -52,3 +52,11 @@ if (!project.hasProperty('mod_version')) {
 if (project.findProperty('mod_version').toString() != project.findProperty('release_version').toString()) {
     throw new GradleException("BDC version mismatch in ${project.path}: mod_version must match shared release_version; remove the per-version override")
 }
+
+// Resolve against the repository, including when legacy Forge is built standalone.
+// ForgeGradle reobfuscates this Jar in place; only final artifacts leave build/.
+pluginManager.withPlugin('java') {
+    tasks.named('jar', Jar).configure {
+        destinationDirectory.set(new File(repositoryRoot, "output/${project.findProperty('release_version')}"))
+    }
+}

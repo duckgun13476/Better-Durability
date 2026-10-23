@@ -66,6 +66,18 @@ Changes to the effective server configuration are applied atomically and sent
 to already-connected clients; reconnecting is not required. Loading and reload
 logs identify the effective file path, including world/serverconfig overrides.
 
+## Build artifacts
+
+Run `gradlew.bat packageAllVersions` from the repository root to build and verify
+all five targets. Final jars are written directly to `output/<mod version>/`,
+with Minecraft versions and loaders kept together in the same version folder.
+Standalone legacy Forge builds use the same repository-level output directory.
+Forge jars still pass through their normal reobfuscation step before publication.
+
+Publication and artifact verification read from this directory too. `output/`
+is ignored by Git; normal `clean` tasks retain these versioned artifacts while
+removing project-local build intermediates.
+
 ## Project origin
 
 BetterDurabilityCommunity is a community-maintained fork of
