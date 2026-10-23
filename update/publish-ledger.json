@@ -224,6 +224,76 @@
             "source": "direct-curseforge-upload",
             "confirmedAt": "2026-09-28T12:12:47+10:00",
             "fileId": 8996306
+        },
+        {
+            "platform": "curseforge",
+            "projectId": "1655072",
+            "minecraftVersion": "1.16.5",
+            "loader": "forge",
+            "versionId": "1.16.5-1.3.20-forge",
+            "displayName": "BetterDurabilityCommunity_v1.3.20_for_MC_1.16.5_forge",
+            "artifactFileName": "betterdurability-1.16.5-1.3.20.jar",
+            "artifactSha256": "21820c0da8d9b563012517c98dadef2eb939e871fd61188dfb78d930e0fcf969",
+            "status": "success",
+            "source": "direct-curseforge-upload",
+            "confirmedAt": "2026-10-23T19:00:32+11:00",
+            "fileId": 9295718
+        },
+        {
+            "platform": "curseforge",
+            "projectId": "1655072",
+            "minecraftVersion": "1.18.2",
+            "loader": "forge",
+            "versionId": "1.18.2-1.3.20-forge",
+            "displayName": "BetterDurabilityCommunity_v1.3.20_for_MC_1.18.2_forge",
+            "artifactFileName": "betterdurability-1.18.2-1.3.20.jar",
+            "artifactSha256": "83c915ee70a27e5c1c64604676f5cdae9c20ef81d924f3abe6e9f0440eb3399d",
+            "status": "success",
+            "source": "direct-curseforge-upload",
+            "confirmedAt": "2026-10-23T19:00:36+11:00",
+            "fileId": 9295719
+        },
+        {
+            "platform": "curseforge",
+            "projectId": "1655072",
+            "minecraftVersion": "1.19.2",
+            "loader": "forge",
+            "versionId": "1.19.2-1.3.20-forge",
+            "displayName": "BetterDurabilityCommunity_v1.3.20_for_MC_1.19.2_forge",
+            "artifactFileName": "betterdurability-1.3.20-forge-1.19.2.jar",
+            "artifactSha256": "d839829f8de9edf090d9cb477072a3ab06698b543e48cfd59d99f310ecf48d94",
+            "status": "success",
+            "source": "direct-curseforge-upload",
+            "confirmedAt": "2026-10-23T19:00:44+11:00",
+            "fileId": 9295720
+        },
+        {
+            "platform": "curseforge",
+            "projectId": "1655072",
+            "minecraftVersion": "1.20.1",
+            "loader": "forge",
+            "versionId": "1.20.1-1.3.20-forge",
+            "displayName": "BetterDurabilityCommunity_v1.3.20_for_MC_1.20.1_forge",
+            "artifactFileName": "betterdurability-1.3.20-forge-1.20.1.jar",
+            "artifactSha256": "4e8ae9638993bdc47d890cd3436e9159cd66790277c3da88973d1f1ec2c4e312",
+            "status": "success",
+            "source": "direct-curseforge-upload",
+            "confirmedAt": "2026-10-23T19:00:49+11:00",
+            "fileId": 9295721
+        },
+        {
+            "platform": "curseforge",
+            "projectId": "1655072",
+            "minecraftVersion": "1.21.1",
+            "loader": "neoforge",
+            "versionId": "1.21.1-1.3.20-neoforge",
+            "displayName": "BetterDurabilityCommunity_v1.3.20_for_MC_1.21.1_neoforge",
+            "artifactFileName": "betterdurability-1.3.20-neoforge-1.21.1.jar",
+            "artifactSha256": "55ad287f2c700c28d45c3a241872248dc2f31e39eb857e63fe769a4f1e7aa3c5",
+            "status": "success",
+            "source": "direct-curseforge-upload",
+            "confirmedAt": "2026-10-23T19:00:54+11:00",
+            "fileId": 9295722
         }
     ]
 }
