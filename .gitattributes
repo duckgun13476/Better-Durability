@@ -1,2 +1,4 @@
 src/generated/**/.cache/cache text eol=lf
 src/generated/**/*.json text eol=lf
+/build.sh text eol=lf
+/gradlew text eol=lf
