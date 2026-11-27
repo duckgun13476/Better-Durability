@@ -2,17 +2,11 @@ def bdcPublishableProjects = [':forge-1.16.5', ':forge-1.18.2', ':forge-1.19.2',
 def bdcForge1165Dir = rootProject.file('project/forge/1.16.5')
 def bdcForge1182Dir = rootProject.file('project/forge/1.18.2')
 def bdcForge1192Dir = rootProject.file('project/forge/1.19.2')
-def bdcForge1165Java = project.services.get(org.gradle.jvm.toolchain.JavaToolchainService).launcherFor { spec ->
-    spec.languageVersion = JavaLanguageVersion.of(8)
-}
-def bdcForge1182Java = project.services.get(org.gradle.jvm.toolchain.JavaToolchainService).launcherFor { spec ->
-    spec.languageVersion = JavaLanguageVersion.of(17)
-}
-def bdcForge1192Java = project.services.get(org.gradle.jvm.toolchain.JavaToolchainService).launcherFor { spec ->
+def bdcStandaloneBuildJava = project.services.get(org.gradle.jvm.toolchain.JavaToolchainService).launcherFor { spec ->
     spec.languageVersion = JavaLanguageVersion.of(17)
 }
 
-def bdcLegacyForgeTask = { String name, String description, File projectDirectory, javaLauncher, List<String> arguments ->
+def bdcLegacyForgeTask = { String name, String description, File projectDirectory, List<String> arguments ->
     tasks.register(name, Exec) {
         group = 'Publishing'
         this.description = description
@@ -20,8 +14,13 @@ def bdcLegacyForgeTask = { String name, String description, File projectDirector
         commandLine 'cmd', '/c', 'gradlew.bat', *arguments,
                 '-Dnet.minecraftforge.gradle.check.certs=false',
                 '--no-daemon', '--no-configuration-cache', '--console=plain'
+        args '--gradle-user-home', gradle.gradleUserHomeDir.absolutePath
+        if (gradle.startParameter.offline) args '--offline'
+        if (gradle.startParameter.rerunTasks) args '--rerun-tasks'
+        def toolchains = project.findProperty('org.gradle.java.installations.paths')
+        if (toolchains) args "-Porg.gradle.java.installations.paths=${toolchains}"
         doFirst {
-            def javaHome = javaLauncher.get().metadata.installationPath.asFile.absolutePath
+            def javaHome = bdcStandaloneBuildJava.get().metadata.installationPath.asFile.absolutePath
             environment 'JAVA_HOME', javaHome
             environment 'PATH', "${javaHome}${File.separator}bin${File.pathSeparator}${System.getenv('PATH')}"
         }
@@ -30,22 +29,34 @@ def bdcLegacyForgeTask = { String name, String description, File projectDirector
 
 def bdcForge1165Build = bdcLegacyForgeTask(
         'forge1165Build',
-        'Builds the standalone Forge 1.16.5 artifact with Java 8 and Gradle 7.4.',
+        'Builds the standalone Forge 1.16.5 artifact with a Java 8 target and Gradle 8.14.5.',
         bdcForge1165Dir,
-        bdcForge1165Java,
         ['build'])
 def bdcForge1182Build = bdcLegacyForgeTask(
         'forge1182Build',
-        'Builds the standalone Forge 1.18.2 artifact with Java 17 and Gradle 7.4.',
+        'Builds the standalone Forge 1.18.2 artifact with a Java 17 target and Gradle 8.14.5.',
         bdcForge1182Dir,
-        bdcForge1182Java,
         ['build'])
 def bdcForge1192Build = bdcLegacyForgeTask(
         'forge1192Build',
-        'Builds the standalone Forge 1.19.2 artifact with Java 17 and Gradle 7.4.',
+        'Builds the standalone Forge 1.19.2 artifact with a Java 17 target and Gradle 8.14.5.',
         bdcForge1192Dir,
-        bdcForge1192Java,
         ['build'])
+
+def bdcStandaloneBuilds = [
+        ':forge-1.16.5': bdcForge1165Build,
+        ':forge-1.18.2': bdcForge1182Build,
+        ':forge-1.19.2': bdcForge1192Build
+]
+
+bdcStandaloneBuilds.each { publicationPath, standaloneBuild ->
+    rootProject.project(publicationPath).tasks.configureEach { Task task ->
+        if (task.name == 'verifyPublishArtifact') {
+            // In an aggregate build, this descriptor reads the output of its standalone build.
+            task.mustRunAfter(standaloneBuild)
+        }
+    }
+}
 
 gradle.projectsEvaluated {
     Task previousCurseForgeTask = null
@@ -77,9 +88,7 @@ gradle.projectsEvaluated {
 tasks.register('packageAllVersions') {
     group = 'Publishing'
     description = 'Builds and verifies all five final release artifacts.'
-    dependsOn bdcForge1165Build
-    dependsOn bdcForge1182Build
-    dependsOn bdcForge1192Build
+    dependsOn bdcStandaloneBuilds.values()
     dependsOn bdcPublishableProjects.collect { "${it}:verifyPublishArtifact" }
 }
 
