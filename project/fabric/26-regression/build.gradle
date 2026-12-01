@@ -1,0 +1,118 @@
+plugins {
+    id 'net.fabricmc.fabric-loom' version '1.17.21'
+}
+
+group = 'local.bdc'
+version = '1.0.0'
+
+def mcTarget = providers.gradleProperty('bdcMcVersion').getOrElse('26.1.2')
+def supported = [
+        '26.1.2': [api: '0.155.0+26.1.2', loader: '0.20.1'],
+        '26.2':   [api: '0.156.0+26.2', loader: '0.20.1'],
+        '26.3':   [api: '0.167.0+26.3', loader: '0.20.1']
+]
+if (!supported.containsKey(mcTarget)) {
+    throw new GradleException("Unsupported -PbdcMcVersion=${mcTarget}; expected one of ${supported.keySet()}")
+}
+
+layout.buildDirectory = file("build/${mcTarget}")
+
+def repositoryRoot = file('../../..').canonicalFile
+def shared = new Properties()
+new File(repositoryRoot, 'gradle/bdc-common.properties').withInputStream { shared.load(it) }
+def versionMetadata = new Properties()
+new File(repositoryRoot, "gradle/bdc-versions/project-fabric-${mcTarget}.properties")
+        .withInputStream { versionMetadata.load(it) }
+
+def bdcVersion = shared.getProperty('release_version')
+def artifact = new File(repositoryRoot,
+        "output/${bdcVersion}/${shared.getProperty('mod_id')}-${bdcVersion}-fabric-${mcTarget}.jar")
+def selectedLoader = providers.gradleProperty('fabricLoaderVersion')
+        .getOrElse(supported[mcTarget].loader)
+def selectedApi = versionMetadata.getProperty('fabric_api_version')
+def gamePort = mcTarget == '26.1.2' ? 25612 : (mcTarget == '26.2' ? 25622 : 25632)
+def clientServerAddress = providers.gradleProperty('bdcClientServerAddress')
+        .getOrElse("127.0.0.1:${gamePort}")
+def clientUsername = providers.gradleProperty('bdcClientUsername').orNull
+def menuOnly = providers.gradleProperty('bdcClientMenuOnly')
+        .map { it.toBoolean() }
+        .getOrElse(false)
+if (!artifact.isFile()) {
+    throw new GradleException("Build the actual Fabric ${mcTarget} release artifact first; missing ${artifact}")
+}
+
+repositories {
+    maven { url = 'https://maven.fabricmc.net/' }
+    mavenCentral()
+}
+
+dependencies {
+    minecraft "com.mojang:minecraft:${mcTarget}"
+    implementation "net.fabricmc:fabric-loader:${selectedLoader}"
+    implementation "net.fabricmc.fabric-api:fabric-api:${selectedApi}"
+    implementation files(artifact)
+
+    def mcpJar = providers.gradleProperty('mcpJar').orNull
+    if (mcpJar != null) {
+        runtimeOnly files(file(mcpJar))
+    }
+    def clientModJars = providers.gradleProperty('bdcClientModJars').orNull
+    if (clientModJars != null) {
+        runtimeOnly files(clientModJars.split(';').collect { file(it) })
+    }
+}
+
+loom {
+    runs {
+        client {
+            runDir "run/${mcTarget}/client"
+            if (!menuOnly) {
+                programArgs '--quickPlayMultiplayer', clientServerAddress
+            }
+            if (clientUsername != null && !clientUsername.isBlank()) {
+                programArgs '--username', clientUsername
+            }
+        }
+        server {
+            server()
+            name "BDC Fabric ${mcTarget} isolated multiplayer server"
+            runDir "run/${mcTarget}/server"
+            programArgs '--nogui'
+        }
+        gameTestServer {
+            server()
+            name "BDC Fabric ${mcTarget} focused GameTests"
+            runDir "run/${mcTarget}/game-test"
+            vmArgs '-Dfabric-api.gametest=true'
+            vmArgs "-Dfabric-api.gametest.report-file=${file("run/${mcTarget}-gametest-report.xml").absolutePath}"
+        }
+    }
+}
+
+java {
+    toolchain.languageVersion = JavaLanguageVersion.of(25)
+}
+
+tasks.named('processResources', ProcessResources).configure {
+    def metadata = [minecraft_version: mcTarget]
+    inputs.properties(metadata)
+    filesMatching('fabric.mod.json') { expand(metadata) }
+}
+
+tasks.named('jar') {
+    archiveBaseName = "bdc-fabric-${mcTarget}-regression-fixture"
+}
+
+tasks.register('verifyReleaseArtifact') {
+    inputs.file(artifact)
+    doLast {
+        if (!artifact.isFile() || artifact.length() == 0) {
+            throw new GradleException("Missing or empty product JAR: ${artifact}")
+        }
+        println "BDC_REGRESSION_INPUT ${artifact.canonicalPath} bytes=${artifact.length()}"
+    }
+}
+
+tasks.named('check').configure {
+    dependsOn 'verifyReleaseArtifact'
+}

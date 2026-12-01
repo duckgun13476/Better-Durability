@@ -1,0 +1,10 @@
+{
+  "required": false,
+  "package": "darkorg.betterdurability.fabric.compat",
+  "mixins": [
+    "ftbultimine.FTBUltimineMixin"
+  ],
+  "injectors": {
+    "defaultRequire": 1
+  }
+}

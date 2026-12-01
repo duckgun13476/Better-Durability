@@ -1,0 +1,119 @@
+// Check the installable archive, not just its Gradle source directories: shared
+// files and mixin descriptors are two separate ways to accidentally carry an adapter.
+def policyFile = project.file('../../../gradle/bdc-fabric26-compat.json')
+def productJar = tasks.named('jar', Jar).flatMap { it.archiveFile }
+def targetGame = project.file('.').canonicalFile.name
+tasks.register('verifyFabric26Compat') {
+    dependsOn 'jar'
+    inputs.file(productJar)
+    inputs.file(policyFile)
+    inputs.property('targetGame', targetGame)
+    doLast {
+        Map matrix = new groovy.json.JsonSlurper().parse(policyFile)
+        def supported = matrix[targetGame]
+        if (!(supported instanceof List)) throw new GradleException("No verified Fabric compat policy for ${targetGame}")
+        Map signatures = [
+            create: ['com/simibubi/create/', '/compat/create/'],
+            ftbultimine: ['dev/ftb/mods/ftbultimine/', '/compat/ftbultimine/'],
+            oreexcavation: ['oreexcavation/', '/compat/oreexcavation/'],
+            veinmining: ['com/illusivesoulworks/veinmining/', '/compat/veinmining/'],
+            ae2: ['appeng/', '/compat/ae2/']
+        ]
+        if (!signatures.keySet().containsAll(supported)) throw new GradleException("Unknown compatibility id in ${policyFile}")
+        new java.util.zip.ZipFile(productJar.get().asFile).withCloseable { zip ->
+            def entry = zip.getEntry('fabric.mod.json')
+            if (entry == null) throw new GradleException('Missing fabric.mod.json')
+            def metadata = zip.getInputStream(entry).withCloseable { new groovy.json.JsonSlurper().parse(it) }
+            if (metadata.depends.minecraft != targetGame) throw new GradleException("Unexpected packaged game target: ${metadata.depends.minecraft}")
+            def declared = ['depends','recommends','suggests'].collectMany { (metadata[it] ?: [:]).keySet().toList() }
+            def forbidden = signatures.findAll { mod, needles -> !supported.contains(mod) }
+            forbidden.each { mod, needles ->
+                if (mod in declared) throw new GradleException("Undelivered ${mod} declared in ${targetGame} metadata")
+            }
+            Set registeredAdapters = [] as Set
+            metadata.mixins.each { registration ->
+                String path = registration instanceof Map ? registration.config : registration
+                def configEntry = zip.getEntry(path)
+                if (!configEntry) throw new GradleException("Missing registered mixin config: ${path}")
+                def config = zip.getInputStream(configEntry).withCloseable { new groovy.json.JsonSlurper().parse(it) }
+                // Mixin reserves this entire package tree, not just the listed classes.
+                // A valid class entry in the archive can still be unloadable at startup.
+                (metadata.entrypoints ?: [:]).values().flatten().each { spec ->
+                    String value = spec instanceof Map ? spec.value : spec
+                    if (value && value.startsWith(config.package + '.')) {
+                        throw new GradleException("Entrypoint ${value} is inside reserved mixin package ${config.package} (${path})")
+                    }
+                }
+                ['mixins','client','server'].collectMany { config[it] ?: [] }.each { name ->
+                    String type = (config.package + '.' + name).replace('.', '/') + '.class'
+                    if (!zip.getEntry(type)) throw new GradleException("Missing registered mixin class: ${type}")
+                    supported.each { mod ->
+                        if (type.contains("/compat/${mod}/")) registeredAdapters.add(mod)
+                    }
+                    forbidden.each { mod, needles ->
+                        if (needles.any { type.contains(it) }) throw new GradleException("Registered absent ${mod} mixin: ${type}")
+                    }
+                }
+            }
+            (supported - registeredAdapters.toList()).each { mod ->
+                throw new GradleException("Missing registered ${mod} adapter for ${targetGame}")
+            }
+            zip.entries().each { file ->
+                if (!supported.contains('create') && file.name.startsWith('assets/betterdurability/lang/')
+                        && file.name.endsWith('.json')) {
+                    def translations = zip.getInputStream(file).withCloseable { new groovy.json.JsonSlurper().parse(it) }
+                    if (translations.containsKey('tooltip.betterdurability.deployer_consumable')) {
+                        throw new GradleException("Unexpected Create Deployer translation in ${targetGame}: ${file.name}")
+                    }
+                }
+                if (file.name.endsWith('.class') || file.name.endsWith('.mixins.json')) {
+                    String payload = zip.getInputStream(file).withCloseable { new String(it.bytes, 'ISO-8859-1') }
+                    String symbols = (file.name + '\n' + payload).replace('.', '/')
+                    forbidden.each { mod, needles ->
+                        if (needles.any { symbols.contains(it) }) {
+                            throw new GradleException("Unexpected ${mod} adapter or reference in ${targetGame}: ${file.name}")
+                        }
+                    }
+                }
+            }
+        }
+    }
+}
+
+// Mirror the existing Fabric release gate for these non-remapped, Java 25 jars.
+tasks.register('verifyFabricArtifact') {
+    dependsOn 'verifyFabric26Compat'
+    inputs.file(productJar)
+    doLast {
+        new java.util.zip.ZipFile(productJar.get().asFile).withCloseable { zip ->
+            def metadata = zip.getInputStream(zip.getEntry('fabric.mod.json')).withCloseable {
+                new groovy.json.JsonSlurper().parse(it)
+            }
+            if (metadata.id != project.mod_id || metadata.version != project.release_version) {
+                throw new GradleException("Incorrect mod id or release version in ${productJar.get().asFile.name}")
+            }
+            ['main', 'client'].each { side ->
+                def entries = metadata.entrypoints[side]
+                if (!entries) throw new GradleException("Missing ${side} entrypoint")
+                entries.each { name ->
+                    def classEntry = zip.getEntry(name.replace('.', '/') + '.class')
+                    if (!classEntry) throw new GradleException("Missing entrypoint class: ${name}")
+                    zip.getInputStream(classEntry).withCloseable { raw ->
+                        def input = new DataInputStream(raw)
+                        if (input.readInt() != (int) 0xcafebabe) throw new GradleException("Invalid entrypoint class: ${name}")
+                        input.readUnsignedShort()
+                        if (input.readUnsignedShort() != 69) throw new GradleException("Expected Java 25 entrypoint: ${name}")
+                    }
+                }
+            }
+            if (!metadata.icon || !zip.getEntry(metadata.icon)) throw new GradleException('Missing packaged mod icon')
+            ['en_us', 'zh_cn'].each { locale ->
+                def lang = zip.getEntry("assets/${metadata.id}/lang/${locale}.json")
+                if (!lang) throw new GradleException("Missing ${locale} translations")
+                def strings = zip.getInputStream(lang).withCloseable { new groovy.json.JsonSlurper().parse(it) }
+                if (!strings['tooltip.betterdurability.broken_suffix']) throw new GradleException("Missing ${locale} broken suffix")
+            }
+        }
+    }
+}
+tasks.named('check').configure { dependsOn 'verifyFabricArtifact' }

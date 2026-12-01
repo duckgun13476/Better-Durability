@@ -30,6 +30,7 @@ their normal performance.
 - **Forge 1.19.2**
 - **Forge 1.20.1**
 - **Fabric 1.19.2 and 1.20.1** (local builds; require Fabric API)
+- **Fabric 26.1.2, 26.2, and 26.3** (local builds; require Fabric API and Java 25)
 - **NeoForge 1.21.1**
 
 Install the mod on both the client and server. The server enforces gameplay
@@ -81,11 +82,26 @@ required dependency.
 The configurable Deployer policy is available on Forge 1.18.2, Forge 1.19.2,
 Forge 1.20.1, Fabric 1.19.2, Fabric 1.20.1, and NeoForge 1.21.1.
 
+## Fabric 26.x compatibility
+
+Each Fabric 26.x target includes adapters only for upstream mods released for
+that exact Minecraft version and loader. A similarly named fork is not treated
+as the original mod.
+
+| Minecraft | Optional integrations targeted |
+| --- | --- |
+| 26.1.2 | FTB Ultimine |
+| 26.2 | None |
+| 26.3 | None |
+
+None of these targets include the Create Deployer policy, its tooltip, or its
+AE2 Fluix tool defaults. This does not change Deployer support on older versions.
+
 ## Configuration
 
 Gameplay settings are server-side. Use the generated configuration file for
-your version to control protected items and the Create Deployer consumable
-list.
+your version to control protected items and, on versions with Create support,
+the Deployer consumable list.
 
 The Fabric ports use `config/betterdurability-gameplay.json` in the
 server's game directory. Edit the server's copy, not the multiplayer client's.
@@ -102,7 +118,20 @@ Run `gradlew.bat packageAllVersions` from the repository root to build all
 targets. To build just Fabric 1.19.2, run
 `gradlew.bat -p project/fabric/1.19.2 build`. Substitute `1.20.1` to build
 that target instead (use `./gradlew` on POSIX).
-The Fabric build checks the remapped jar, including its metadata, entrypoints,
+
+For the Fabric 26.x ports, install a JDK 25 visible to Gradle and use the
+root task `fabric2612Build`, `fabric262Build`, or `fabric263Build`.
+`buildFabric26AllVersions` builds all three without publishing. These tasks
+use a separate Gradle 9.7 wrapper; the older targets keep their own toolchains.
+To build only one new target without configuring the older projects (for
+example, when working offline), select JDK 25 and run the standalone wrapper
+from the repository root:
+
+```bat
+project\fabric\26-common\gradlew.bat -p project/fabric/26.1.2 build
+```
+
+Fabric builds check the installable jar, including its metadata, entrypoints,
 and mixins. Final jars are written directly to `output/<mod version>/`,
 with Minecraft versions and loaders kept together in the same version folder.
 Standalone legacy Forge builds use the same repository-level output directory.
@@ -119,6 +148,18 @@ selected Minecraft version and its required dependencies in
 `project/fabric/<mc>/regression/run/create-client/mods/`
 and use `runCreateTooltipClient`. This task fails if Create is absent.
 The fixture and its test items are not included in the installable mod.
+
+For Fabric 26.x, first build the matching product jar. From the repository root,
+with JDK 25 selected, run the packaged-jar tests for one target at a time:
+
+```bat
+project\fabric\26-common\gradlew.bat -p project/fabric/26-regression "-PbdcMcVersion=26.1.2" runGameTestServer
+```
+
+Use `26.2` or `26.3` for the other targets. On POSIX use
+`sh project/fabric/26-common/gradlew`. The fixture uses separate run directories
+per game version and writes its XML report to
+`project/fabric/26-regression/run/<target>-gametest-report.xml`.
 
 Publication and artifact verification read from this directory too. `output/`
 is ignored by Git; normal `clean` tasks retain these versioned artifacts while

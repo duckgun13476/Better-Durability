@@ -1,0 +1,19 @@
+{
+  "required": true,
+  "minVersion": "0.8",
+  "compatibilityLevel": "JAVA_25",
+  "package": "darkorg.betterdurability.fabric.gameplay.mixin",
+  "mixins": [
+    "ItemStackDisplayMixin",
+    "BrokenItemDurabilityMixin",
+    "BrokenItemAttributeMixin",
+    "BrokenArmorAttributeMixin",
+    "BrokenShieldMixin",
+    "BrokenItemSpeedMixin",
+    "DefaultItemSpeedMixin",
+    "BrokenToolPlayerMixin",
+    "BrokenToolLivingEntityMixin",
+    "BrokenToolEnchantmentsMixin"
+  ],
+  "injectors": {"defaultRequire": 1}
+}

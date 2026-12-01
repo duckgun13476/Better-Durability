@@ -1,0 +1,81 @@
+apply plugin: 'java'
+apply from: file('../../../gradle/bdc-property-loader.gradle')
+
+group = mod_group_id
+version = mod_version
+
+dependencies {
+    minecraft "com.mojang:minecraft:${minecraft_version}"
+    implementation "net.fabricmc:fabric-loader:${fabric_loader_version}"
+    implementation "net.fabricmc.fabric-api:fabric-api:${fabric_api_version}"
+}
+
+sourceSets {
+    main {
+        java {
+            srcDir file('../26-common/src/main/java')
+            srcDir file('../../../common/src/main/java')
+            include 'darkorg/betterdurability/fabric/**'
+            include 'betterdurability/shared/BrokenToolRules.java'
+        }
+        resources {
+            srcDir file('../26-common/src/main/resources')
+            srcDir file('../../../common/src/main/resources')
+        }
+    }
+}
+
+tasks.withType(JavaCompile).configureEach {
+    options.encoding = 'UTF-8'
+    options.release = java_version.toInteger()
+}
+
+java {
+    toolchain.languageVersion = JavaLanguageVersion.of(java_version.toInteger())
+    withSourcesJar()
+}
+
+tasks.named('processResources', ProcessResources).configure {
+    def metadata = [
+            mod_id: mod_id,
+            mod_name: mod_name,
+            mod_version: mod_version,
+            mod_description: mod_description,
+            mod_license: mod_license,
+            minecraft_version: minecraft_version,
+            fabric_loader_version: fabric_loader_version,
+            fabric_api_version: fabric_api_version,
+            java_version: java_version,
+            fabric26_mixin_configs: fabric26_mixin_configs,
+            fabric26_suggests: fabric26_suggests
+    ]
+    inputs.properties(metadata)
+    filesMatching('fabric.mod.json') { expand(metadata) }
+    doLast {
+        File modDescriptorFile = layout.buildDirectory.file('resources/main/fabric.mod.json').get().asFile
+        Map modDescriptor = new groovy.json.JsonSlurper().parse(modDescriptorFile) as Map
+        List optionalMixins = new groovy.json.JsonSlurper().parseText(fabric26_mixin_configs.toString()) as List
+        modDescriptor.mixins = ((modDescriptor.mixins ?: []) + optionalMixins).unique()
+        modDescriptor.suggests = new groovy.json.JsonSlurper().parseText(fabric26_suggests.toString())
+        modDescriptorFile.setText(groovy.json.JsonOutput.prettyPrint(groovy.json.JsonOutput.toJson(modDescriptor)) + '\n', 'UTF-8')
+
+        File languageDirectory = layout.buildDirectory.dir('resources/main/assets/betterdurability/lang').get().asFile
+        if (languageDirectory.isDirectory()) {
+            fileTree(languageDirectory).matching { include '*.json' }.files.each { File languageFile ->
+                def translations = new groovy.json.JsonSlurper().parse(languageFile)
+                if (translations instanceof Map && translations.remove('tooltip.betterdurability.deployer_consumable') != null) {
+                    languageFile.setText(groovy.json.JsonOutput.prettyPrint(groovy.json.JsonOutput.toJson(translations)) + '\n', 'UTF-8')
+                }
+            }
+        }
+    }
+}
+
+tasks.named('jar', Jar).configure {
+    archiveFileName.set("${mod_id}-${mod_version}-fabric-${minecraft_version}.jar")
+}
+
+apply from: file('../../../gradle/bdc-fabric26-compat-check.gradle')
+tasks.named('check').configure {
+    dependsOn 'verifyFabric26Compat'
+}
