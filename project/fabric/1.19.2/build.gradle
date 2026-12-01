@@ -1,0 +1,22 @@
+buildscript {
+    repositories {
+        maven { url = 'https://maven.fabricmc.net/' }
+        gradlePluginPortal()
+        mavenCentral()
+    }
+    dependencies { classpath 'net.fabricmc:fabric-loom:1.10.5' }
+}
+apply plugin: 'fabric-loom'
+apply from: file('../../../gradle/bdc-fabric.gradle')
+
+// Share the Fabric implementation unless this target supplies a version-specific adapter.
+def baseline = file('../1.20.1/src/main').canonicalFile
+['java','resources'].each { kind ->
+    def shared = new File(baseline, kind)
+    def local = file("src/main/${kind}")
+    def inputs = sourceSets.main."$kind"
+    inputs.srcDir shared
+    inputs.exclude { entry ->
+        entry.file.toPath().startsWith(shared.toPath()) && new File(local, entry.path).isFile()
+    }
+}

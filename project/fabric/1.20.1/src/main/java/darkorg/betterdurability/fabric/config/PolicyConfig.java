@@ -12,7 +12,6 @@ import net.fabricmc.fabric.api.networking.v1.ServerPlayNetworking;
 import net.fabricmc.fabric.api.event.lifecycle.v1.ServerLifecycleEvents;
 import net.fabricmc.loader.api.FabricLoader;
 import net.minecraft.commands.Commands;
-import net.minecraft.core.registries.BuiltInRegistries;
 import net.minecraft.network.FriendlyByteBuf;
 import net.minecraft.resources.ResourceLocation;
 import net.minecraft.server.MinecraftServer;
@@ -250,8 +249,8 @@ public final class PolicyConfig {
                 LOGGER.warn("[Better Durability] Ignoring malformed item id in config: {}", token);
                 continue;
             }
-            Item item = BuiltInRegistries.ITEM.get(id);
-            if (item == Items.AIR && !id.equals(BuiltInRegistries.ITEM.getKey(Items.AIR))) {
+            Item item = ItemRegistryAccess.getItem(id);
+            if (item == Items.AIR && !id.equals(ItemRegistryAccess.getId(Items.AIR))) {
                 LOGGER.warn("[Better Durability] Ignoring unknown item id in config: {}", token);
                 continue;
             }

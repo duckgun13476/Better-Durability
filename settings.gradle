@@ -14,6 +14,7 @@ plugins {
 
 rootProject.name = 'BetterDurabilityCommunity'
 
+includeBuild('project/fabric/1.19.2') { name = 'fabric-1.19.2' }
 includeBuild('project/fabric/1.20.1') { name = 'fabric-1.20.1' }
 
 include 'forge-1.20.1'
