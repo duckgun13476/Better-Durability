@@ -11,6 +11,12 @@ apply from: file('../../../gradle/bdc-fabric.gradle')
 
 // Share the Fabric implementation unless this target supplies a version-specific adapter.
 def baseline = file('../1.20.1/src/main').canonicalFile
+// Use the same type-specific damage thresholds as the Forge build of this MC version.
+def forgeUtil = file('../../forge/1.19.2/src/main/java/darkorg/betterdurability/util').canonicalFile
+sourceSets.main.java.srcDir forgeUtil
+sourceSets.main.java.exclude { entry ->
+    entry.file.parentFile == forgeUtil && !(entry.name in ['ItemUtil.java', 'StackUtil.java'])
+}
 ['java','resources'].each { kind ->
     def shared = new File(baseline, kind)
     def local = file("src/main/${kind}")

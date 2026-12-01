@@ -1,0 +1,55 @@
+plugins {
+    id 'fabric-loom' version '1.10.5'
+}
+
+group = 'local.bdc'
+version = '1.0.0'
+
+repositories {
+    maven { url = 'https://maven.fabricmc.net/' }
+    mavenCentral()
+}
+
+def metadata = new Properties()
+['bdc-common.properties', 'bdc-versions/project-fabric-1.19.2.properties'].each { name ->
+    file('../../../../gradle/' + name).withInputStream { metadata.load(it) }
+}
+def builtJar = '../../../../output/' + metadata.release_version + '/' + metadata.mod_id +
+        '-' + metadata.release_version + '-fabric-' + metadata.minecraft_version + '.jar'
+def bdcJar = file(providers.gradleProperty('bdcJar').getOrElse(builtJar))
+if (!bdcJar.isFile()) throw new GradleException("Build the Fabric target first; missing ${bdcJar}")
+
+dependencies {
+    minecraft "com.mojang:minecraft:${metadata.minecraft_version}"
+    mappings loom.officialMojangMappings()
+    modImplementation "net.fabricmc:fabric-loader:${metadata.fabric_loader_version}"
+    modImplementation "net.fabricmc.fabric-api:fabric-api:${metadata.fabric_api_version}"
+    modImplementation files(bdcJar)
+}
+
+loom {
+    runs {
+        client { runDir 'run/client' }
+        createTooltipClient {
+            client()
+            runDir 'run/create-client'
+            vmArgs '-Dbdc.test.requireCreate=true'
+        }
+        gameTestServer {
+            server()
+            name 'BDC Fabric 1.19.2 focused GameTests'
+            runDir 'run'
+            vmArgs '-Dfabric-api.gametest=true'
+            vmArgs "-Dfabric-api.gametest.report-file=${file('run/bdc-gametest-report.xml').absolutePath}"
+        }
+    }
+}
+
+java {
+    toolchain.languageVersion = JavaLanguageVersion.of(17)
+    withSourcesJar()
+}
+
+tasks.named('jar') {
+    archiveBaseName = 'bdc-fabric-1192-regression-fixture'
+}
