@@ -29,6 +29,7 @@ their normal performance.
 - **Forge 1.18.2**
 - **Forge 1.19.2**
 - **Forge 1.20.1**
+- **Fabric 1.20.1** (local build; requires Fabric API)
 - **NeoForge 1.21.1**
 
 Install the mod on both the client and server. The server enforces gameplay
@@ -52,6 +53,8 @@ the same hooks as modern versions.
 - Does not attach extra tag data to mark an item as broken.
 - Prevents broken tools from chain mining with FTB Ultimine, Ore Excavation,
   or Vein Mining, including when a tool becomes broken during an active chain.
+  On Fabric 1.20.1 the integrations target FTB Ultimine and Vein Mining;
+  the original Ore Excavation mod does not have a Fabric 1.20.1 build.
 
 ## Create automation
 
@@ -72,7 +75,7 @@ required dependency.
   warning explaining that they will disappear if exhausted by a Deployer.
 
 The configurable Deployer policy is available on Forge 1.18.2, Forge 1.19.2,
-Forge 1.20.1, and NeoForge 1.21.1.
+Forge 1.20.1, Fabric 1.20.1, and NeoForge 1.21.1.
 
 ## Configuration
 
@@ -86,7 +89,8 @@ The server watches the file; operators can also run `/betterdurability reload`.
 
 Changes to the effective server configuration are applied atomically and sent
 to already-connected clients; reconnecting is not required. Loading and reload
-logs identify the effective file path, including world/serverconfig overrides.
+logs identify the effective file path. Forge-family builds can also report
+world/serverconfig overrides; Fabric uses the JSON path above.
 
 ## Build artifacts
 
