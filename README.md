@@ -29,7 +29,7 @@ their normal performance.
 - **Forge 1.18.2**
 - **Forge 1.19.2**
 - **Forge 1.20.1**
-- **Fabric 1.20.1** (local build; requires Fabric API)
+- **Fabric 1.19.2 and 1.20.1** (local builds; require Fabric API)
 - **NeoForge 1.21.1**
 
 Install the mod on both the client and server. The server enforces gameplay
@@ -51,10 +51,14 @@ the same hooks as modern versions.
   Frost Walker on broken boots.
 - Provides server-side item and category blacklists/whitelists.
 - Does not attach extra tag data to mark an item as broken.
+- On Minecraft 1.19.2, Forge and Fabric use item-specific thresholds. For
+  example, a pickaxe or chestplate is broken at 2 remaining durability, a
+  fishing rod at 5, and a crossbow at 9. An item outside the supported types
+  is not protected by this threshold rule.
 - Prevents broken tools from chain mining with FTB Ultimine, Ore Excavation,
   or Vein Mining, including when a tool becomes broken during an active chain.
-  On Fabric 1.20.1 the integrations target FTB Ultimine and Vein Mining;
-  the original Ore Excavation mod does not have a Fabric 1.20.1 build.
+  On Fabric 1.19.2 and 1.20.1 the integrations target FTB Ultimine and Vein
+  Mining; the original Ore Excavation mod has no Fabric build for these versions.
 
 ## Create automation
 
@@ -75,7 +79,7 @@ required dependency.
   warning explaining that they will disappear if exhausted by a Deployer.
 
 The configurable Deployer policy is available on Forge 1.18.2, Forge 1.19.2,
-Forge 1.20.1, Fabric 1.20.1, and NeoForge 1.21.1.
+Forge 1.20.1, Fabric 1.19.2, Fabric 1.20.1, and NeoForge 1.21.1.
 
 ## Configuration
 
@@ -83,7 +87,7 @@ Gameplay settings are server-side. Use the generated configuration file for
 your version to control protected items and the Create Deployer consumable
 list.
 
-The Fabric 1.20.1 port uses `config/betterdurability-gameplay.json` in the
+The Fabric ports use `config/betterdurability-gameplay.json` in the
 server's game directory. Edit the server's copy, not the multiplayer client's.
 The server watches the file; operators can also run `/betterdurability reload`.
 
@@ -95,21 +99,24 @@ world/serverconfig overrides; Fabric uses the JSON path above.
 ## Build artifacts
 
 Run `gradlew.bat packageAllVersions` from the repository root to build all
-targets. To build only the Fabric 1.20.1 port, run
-`gradlew.bat -p project/fabric/1.20.1 build` (use `./gradlew` on POSIX).
+targets. To build just Fabric 1.19.2, run
+`gradlew.bat -p project/fabric/1.19.2 build`. Substitute `1.20.1` to build
+that target instead (use `./gradlew` on POSIX).
 The Fabric build checks the remapped jar, including its metadata, entrypoints,
 and mixins. Final jars are written directly to `output/<mod version>/`,
 with Minecraft versions and loaders kept together in the same version folder.
 Standalone legacy Forge builds use the same repository-level output directory.
 Forge jars still pass through their normal reobfuscation step before publication.
 
-After building Fabric, run `gradlew.bat -p project/fabric/1.20.1/regression runGameTestServer`
+After building Fabric, run `gradlew.bat -p project/fabric/<mc>/regression runGameTestServer`
 to test the packaged jar in an isolated Fabric GameTest server. The XML report
-is written to `project/fabric/1.20.1/regression/run/bdc-gametest-report.xml`.
+is written to `project/fabric/<mc>/regression/run/bdc-gametest-report.xml`;
+replace `<mc>` with `1.19.2` or `1.20.1`.
 Use `runClient` in the same regression project to check tooltip text and colors;
 the test client exits after the assertions pass.
-To test the Create-specific warning, put a compatible Fabric 1.20.1 Create jar
-and its required dependencies in `project/fabric/1.20.1/regression/run/create-client/mods/`
+To test the Create-specific warning, put the full Fabric Create jar for the
+selected Minecraft version and its required dependencies in
+`project/fabric/<mc>/regression/run/create-client/mods/`
 and use `runCreateTooltipClient`. This task fails if Create is absent.
 The fixture and its test items are not included in the installable mod.
 
