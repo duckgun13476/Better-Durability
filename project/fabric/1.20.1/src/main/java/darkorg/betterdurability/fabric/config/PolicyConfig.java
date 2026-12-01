@@ -44,7 +44,8 @@ public final class PolicyConfig {
     private static final Set<String> AE2_FLUIX_TOOL_IDS = Set.of("ae2:fluix_sword", "ae2:fluix_shovel",
             "ae2:fluix_pickaxe", "ae2:fluix_axe", "ae2:fluix_hoe");
     private static final AtomicBoolean INITIALIZED = new AtomicBoolean();
-    private static volatile Snapshot snapshot = defaultSnapshot();
+    private static volatile Snapshot serverSnapshot = defaultSnapshot();
+    private static volatile Snapshot clientMirror = serverSnapshot;
     private static volatile Path configPath;
     private static volatile MinecraftServer activeServer;
     private static volatile ConfigWatcher watcher;
@@ -62,8 +63,9 @@ public final class PolicyConfig {
         ServerLifecycleEvents.SERVER_STOPPING.register(server -> {
             if (activeServer == server) {
                 stopWatcher();
+                serverSnapshot = defaultSnapshot();
+                clientMirror = serverSnapshot;
                 activeServer = null;
-                snapshot = defaultSnapshot();
             }
         });
         ServerPlayConnectionEvents.JOIN.register((handler, sender, server) -> sendSnapshot(handler.player));
@@ -87,20 +89,24 @@ public final class PolicyConfig {
             if (json.getBytes(StandardCharsets.UTF_8).length > MAX_PACKET_BYTES) {
                 throw new IllegalArgumentException("Policy snapshot exceeds packet limit");
             }
-            snapshot = parseAndValidate(json);
+            clientMirror = parseAndValidate(json);
             LOGGER.info("[Better Durability] Applied live server policy update");
         } catch (RuntimeException exception) {
             LOGGER.error("[Better Durability] Rejected invalid server policy update", exception);
         }
     }
 
-    static void resetClientSnapshotIfNoIntegratedServer() {
-        // The integrated server shares this class loader and remains authoritative until it stops.
-        if (activeServer == null) snapshot = defaultSnapshot();
+    static void resetClientMirror() {
+        clientMirror = defaultSnapshot();
+    }
+
+    private static Snapshot effectiveSnapshot() {
+        // Singleplayer shares a JVM; a delayed network callback only owns the mirror.
+        return activeServer != null ? serverSnapshot : clientMirror;
     }
 
     public static double get(String path, double fallback) {
-        Snapshot current = snapshot;
+        Snapshot current = effectiveSnapshot();
         return switch (path) {
             case "gameplay.defaultItemDestroySpeed" -> current.defaultItemDestroySpeed;
             case "gameplay.defaultItemBrokenDestroySpeed" -> current.defaultItemBrokenDestroySpeed;
@@ -109,12 +115,12 @@ public final class PolicyConfig {
     }
 
     public static boolean getBoolean(String path, boolean fallback) {
-        Snapshot current = snapshot;
+        Snapshot current = effectiveSnapshot();
         return "gameplay.protectEnchantedItems".equals(path) ? current.protectEnchantedItems : fallback;
     }
 
     public static String getString(String path, String fallback) {
-        Snapshot current = snapshot;
+        Snapshot current = effectiveSnapshot();
         return switch (path) {
             case "gameplay.blacklist" -> current.blacklistIds;
             case "gameplay.deployerConsumableItems" -> current.deployerConsumableIds;
@@ -123,15 +129,15 @@ public final class PolicyConfig {
     }
 
     public static boolean isBlacklisted(Item item) {
-        return snapshot.blacklist.contains(item);
+        return effectiveSnapshot().blacklist.contains(item);
     }
 
     public static boolean isDeployerConsumable(Item item) {
-        return snapshot.deployerConsumables.contains(item);
+        return effectiveSnapshot().deployerConsumables.contains(item);
     }
 
     public static boolean protectEnchantedItems() {
-        return snapshot.protectEnchantedItems;
+        return effectiveSnapshot().protectEnchantedItems;
     }
 
     private static boolean reload(MinecraftServer server, boolean broadcast) {
@@ -150,7 +156,7 @@ public final class PolicyConfig {
             if (next.serialized.getBytes(StandardCharsets.UTF_8).length > MAX_PACKET_BYTES) {
                 throw new IllegalArgumentException("Policy snapshot exceeds packet limit");
             }
-            snapshot = next;
+            serverSnapshot = next;
             LOGGER.info("[Better Durability] Applied config from {}", configPath.toAbsolutePath());
             if (broadcast) broadcastSnapshot(server);
             return true;
@@ -265,7 +271,7 @@ public final class PolicyConfig {
 
     private static void sendSnapshot(net.minecraft.server.level.ServerPlayer player) {
         FriendlyByteBuf buffer = PacketByteBufs.create();
-        buffer.writeByteArray(snapshot.serialized.getBytes(StandardCharsets.UTF_8));
+        buffer.writeByteArray(serverSnapshot.serialized.getBytes(StandardCharsets.UTF_8));
         ServerPlayNetworking.send(player, CHANNEL, buffer);
     }
 

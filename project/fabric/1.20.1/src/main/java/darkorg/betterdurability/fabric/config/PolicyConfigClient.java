@@ -11,10 +11,12 @@ public final class PolicyConfigClient {
 
     public static void init() {
         ClientPlayConnectionEvents.DISCONNECT.register((handler, client) ->
-                PolicyConfig.resetClientSnapshotIfNoIntegratedServer());
+                PolicyConfig.resetClientMirror());
         ClientPlayNetworking.registerGlobalReceiver(PolicyConfig.channelId(), (client, handler, buffer, responseSender) -> {
             String snapshot = new String(buffer.readByteArray(PolicyConfig.maxPacketBytes()), StandardCharsets.UTF_8);
-            client.execute(() -> PolicyConfig.applyClientSnapshot(snapshot));
+            client.execute(() -> {
+                if (client.getConnection() == handler) PolicyConfig.applyClientSnapshot(snapshot);
+            });
         });
     }
 }
