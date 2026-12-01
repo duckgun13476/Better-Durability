@@ -87,7 +87,8 @@ gradle.projectsEvaluated {
 
 tasks.register('packageAllVersions') {
     group = 'Publishing'
-    description = 'Builds and verifies all five final release artifacts.'
+    description = 'Builds the final artifacts for all maintained loaders.'
+    dependsOn gradle.includedBuild('fabric-1.20.1').task(':build')
     dependsOn bdcStandaloneBuilds.values()
     dependsOn bdcPublishableProjects.collect { "${it}:verifyPublishArtifact" }
 }

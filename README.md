@@ -80,14 +80,21 @@ Gameplay settings are server-side. Use the generated configuration file for
 your version to control protected items and the Create Deployer consumable
 list.
 
+The Fabric 1.20.1 port uses `config/betterdurability-gameplay.json` in the
+server's game directory. Edit the server's copy, not the multiplayer client's.
+The server watches the file; operators can also run `/betterdurability reload`.
+
 Changes to the effective server configuration are applied atomically and sent
 to already-connected clients; reconnecting is not required. Loading and reload
 logs identify the effective file path, including world/serverconfig overrides.
 
 ## Build artifacts
 
-Run `gradlew.bat packageAllVersions` from the repository root to build and verify
-all five targets. Final jars are written directly to `output/<mod version>/`,
+Run `gradlew.bat packageAllVersions` from the repository root to build all
+targets. To build only the Fabric 1.20.1 port, run
+`gradlew.bat -p project/fabric/1.20.1 build` (use `./gradlew` on POSIX).
+The Fabric build checks the remapped jar, including its metadata, entrypoints,
+and mixins. Final jars are written directly to `output/<mod version>/`,
 with Minecraft versions and loaders kept together in the same version folder.
 Standalone legacy Forge builds use the same repository-level output directory.
 Forge jars still pass through their normal reobfuscation step before publication.

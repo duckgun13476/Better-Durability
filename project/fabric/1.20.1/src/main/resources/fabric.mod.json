@@ -1,0 +1,28 @@
+{
+  "schemaVersion": 1,
+  "id": "${mod_id}",
+  "name": "${mod_name}",
+  "version": "${mod_version}",
+  "description": "${mod_description}",
+  "license": "${mod_license}",
+  "icon": "betterdurability.png",
+  "environment": "*",
+  "entrypoints": {
+    "main": [
+      "darkorg.betterdurability.fabric.BetterDurabilityFabric"
+    ],
+    "client": [
+      "darkorg.betterdurability.fabric.BetterDurabilityFabricClient"
+    ]
+  },
+  "mixins": [
+    "betterdurability.fabric.gameplay.mixins.json",
+    "betterdurability.fabric.compat.mixins.json"
+  ],
+  "depends": {
+    "fabricloader": ">=${fabric_loader_version}",
+    "fabric-api": "*",
+    "minecraft": "1.20.1",
+    "java": ">=17"
+  }
+}
