@@ -108,6 +108,9 @@ to test the packaged jar in an isolated Fabric GameTest server. The XML report
 is written to `project/fabric/1.20.1/regression/run/bdc-gametest-report.xml`.
 Use `runClient` in the same regression project to check tooltip text and colors;
 the test client exits after the assertions pass.
+To test the Create-specific warning, put a compatible Fabric 1.20.1 Create jar
+and its required dependencies in `project/fabric/1.20.1/regression/run/create-client/mods/`
+and use `runCreateTooltipClient`. This task fails if Create is absent.
 The fixture and its test items are not included in the installable mod.
 
 Publication and artifact verification read from this directory too. `output/`

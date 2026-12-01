@@ -2,6 +2,7 @@ package darkorg.betterdurability.test;
 
 import net.fabricmc.api.ClientModInitializer;
 import net.fabricmc.fabric.api.client.event.lifecycle.v1.ClientTickEvents;
+import net.fabricmc.loader.api.FabricLoader;
 import net.minecraft.ChatFormatting;
 import net.minecraft.client.Minecraft;
 import net.minecraft.network.chat.Component;
@@ -35,6 +36,7 @@ public final class TooltipRegressionClient implements ClientModInitializer {
         try {
             ItemStack ordinary = new ItemStack(Items.IRON_PICKAXE);
             List<Component> ordinaryLines = tooltip(ordinary);
+            checkDeployerWarning(ordinaryLines);
             require(findTranslatable(ordinaryLines, "item.durability") != null,
                     "normal durability tooltip line is present");
             require(findTranslatable(ordinary.getHoverName(), "tooltip.betterdurability.broken_suffix") == null,
@@ -87,6 +89,26 @@ public final class TooltipRegressionClient implements ClientModInitializer {
         stack.enchant(Enchantments.BLOCK_EFFICIENCY, 2);
         stack.setDamageValue(stack.getMaxDamage() - 1);
         return stack;
+    }
+
+    private static void checkDeployerWarning(List<Component> ordinaryIron) {
+        String key = "tooltip.betterdurability.deployer_consumable";
+        boolean create = FabricLoader.getInstance().isModLoaded("create");
+        if (Boolean.getBoolean("bdc.test.requireCreate")) require(create, "real Create mod is loaded");
+        Component warning = findTranslatable(ordinaryIron, key);
+        if (!create) {
+            require(warning == null, "no Deployer warning without Create");
+            return;
+        }
+        require(warning != null && warning.getStyle().getColor() != null
+                        && warning.getStyle().getColor().getValue() == ChatFormatting.RED.getColor(),
+                "plain iron tool displays the red Deployer consumption warning");
+        ItemStack enchantedIron = new ItemStack(Items.IRON_PICKAXE);
+        enchantedIron.enchant(Enchantments.BLOCK_EFFICIENCY, 1);
+        require(findTranslatable(tooltip(enchantedIron), key) == null,
+                "default enchanted-item protection suppresses the Deployer warning");
+        require(findTranslatable(tooltip(new ItemStack(Items.DIAMOND_PICKAXE)), key) == null,
+                "unlisted diamond tool does not display the Deployer warning");
     }
 
     private static List<Component> tooltip(ItemStack stack) {

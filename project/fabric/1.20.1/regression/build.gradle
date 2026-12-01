@@ -29,6 +29,11 @@ dependencies {
 loom {
     runs {
         client { runDir 'run/client' }
+        createTooltipClient {
+            client()
+            runDir 'run/create-client'
+            vmArgs '-Dbdc.test.requireCreate=true'
+        }
         gameTestServer {
             server()
             name 'BDC Fabric 1.20.1 focused GameTests'
