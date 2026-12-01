@@ -99,6 +99,13 @@ with Minecraft versions and loaders kept together in the same version folder.
 Standalone legacy Forge builds use the same repository-level output directory.
 Forge jars still pass through their normal reobfuscation step before publication.
 
+After building Fabric, run `gradlew.bat -p project/fabric/1.20.1/regression runGameTestServer`
+to test the packaged jar in an isolated Fabric GameTest server. The XML report
+is written to `project/fabric/1.20.1/regression/run/bdc-gametest-report.xml`.
+Use `runClient` in the same regression project to check tooltip text and colors;
+the test client exits after the assertions pass.
+The fixture and its test items are not included in the installable mod.
+
 Publication and artifact verification read from this directory too. `output/`
 is ignored by Git; normal `clean` tasks retain these versioned artifacts while
 removing project-local build intermediates.
