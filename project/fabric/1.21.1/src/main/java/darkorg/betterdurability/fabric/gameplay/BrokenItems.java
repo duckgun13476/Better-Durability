@@ -1,6 +1,8 @@
 package darkorg.betterdurability.fabric.gameplay;
 
 import darkorg.betterdurability.fabric.config.PolicyConfig;
+import betterdurability.shared.DurabilityThresholdRules;
+import betterdurability.shared.DurabilityThresholdRules.Family;
 import net.minecraft.core.Holder;
 import net.minecraft.tags.ItemTags;
 import net.minecraft.world.entity.ai.attributes.Attribute;
@@ -11,24 +13,6 @@ import net.minecraft.world.item.ItemStack;
 
 /** Version-neutral broken-state classification for supported vanilla item families. */
 public final class BrokenItems {
-    private enum Family {
-        TOOL(2, 1),
-        SHORT_LIVED_TOOL(1, 1),
-        FISHING_ROD(5, 2),
-        CROSSBOW(9, 4),
-        ARMOR(2, 1),
-        SHIELD(4, 2),
-        OTHER(1, 1);
-
-        private final int threshold;
-        private final int protectValue;
-
-        Family(int threshold, int protectValue) {
-            this.threshold = threshold;
-            this.protectValue = protectValue;
-        }
-    }
-
     private BrokenItems() {}
 
     public static boolean isBroken(ItemStack stack) {
@@ -39,19 +23,21 @@ public final class BrokenItems {
         int remaining = stack.getMaxDamage() - stack.getDamageValue();
         if (remaining > MAX_BROKEN_THRESHOLD) return false;
         Family family = family(stack);
-        return stack.getMaxDamage() > family.protectValue && remaining <= family.threshold;
+        return DurabilityThresholdRules.isBroken(stack.getMaxDamage(), remaining, family);
     }
 
     public static int getProtectValue(ItemStack stack) {
         if (stack.isEmpty() || !stack.isDamageableItem() || PolicyConfig.isBlacklisted(stack)) return 0;
         Family family = family(stack);
-        return stack.getMaxDamage() <= family.protectValue ? 0 : family.protectValue;
+        return DurabilityThresholdRules.protectedDurability(stack.getMaxDamage(), family);
     }
 
     public static boolean isTool(ItemStack stack) {
         Family family = family(stack);
-        return family == Family.TOOL || family == Family.SHORT_LIVED_TOOL
-                || family == Family.FISHING_ROD || family == Family.CROSSBOW;
+        return family == Family.TOOL
+                || family == Family.SHORT_LIVED_TOOL
+                || family == Family.FISHING_ROD
+                || family == Family.CROSSBOW;
     }
 
     public static boolean isCombatAttribute(Holder<Attribute> attribute) {

@@ -17,6 +17,7 @@ sourceSets {
             srcDir file('../../../common/src/main/java')
             include 'darkorg/betterdurability/fabric/**'
             include 'betterdurability/shared/BrokenToolRules.java'
+            include 'betterdurability/shared/DurabilityThresholdRules.java'
         }
         resources {
             srcDir file('../26-common/src/main/resources')

@@ -1,5 +1,6 @@
 package darkorg.betterdurability.util;
 
+import betterdurability.shared.DurabilityThresholdRules;
 import net.minecraft.world.item.Item;
 import net.minecraft.world.item.ItemStack;
 
@@ -81,7 +82,8 @@ public class StackUtil {
     public static boolean wouldBreak(ItemStack stack, int damage) {
         int brokenThreshold = getBrokenThreshold(stack);
         return brokenThreshold > 0 && stack.isDamageableItem()
-                && stack.getMaxDamage() - stack.getDamageValue() - damage <= brokenThreshold;
+                && DurabilityThresholdRules.willBeAtOrBelow(stack.getMaxDamage(), stack.getDamageValue(), damage,
+                        brokenThreshold);
     }
 
     public static int getBrokenThreshold(ItemStack stack) {
