@@ -9,6 +9,7 @@ buildscript {
 apply plugin: 'fabric-loom'
 apply from: file('../../../gradle/bdc-fabric.gradle')
 java.toolchain.languageVersion = JavaLanguageVersion.of(21)
+apply from: file('../../../gradle/bdc-fabric-modern-policy.gradle')
 
 // Version-specific source files override the shared Fabric implementations.
 ['java', 'resources'].each { kind ->
