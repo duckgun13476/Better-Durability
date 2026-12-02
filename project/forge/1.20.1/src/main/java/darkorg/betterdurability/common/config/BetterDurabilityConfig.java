@@ -10,13 +10,10 @@ import org.apache.commons.lang3.tuple.Pair;
 
 import java.util.ArrayList;
 import java.util.List;
+import betterdurability.shared.DeployerToolRules;
 
 public abstract class BetterDurabilityConfig {
-    private static final String LEGACY_DEFAULT_DEPLOYER_CONSUMABLE_ITEMS = "minecraft:wooden_sword,minecraft:wooden_shovel,minecraft:wooden_pickaxe,minecraft:wooden_axe,minecraft:wooden_hoe,minecraft:stone_sword,minecraft:stone_shovel,minecraft:stone_pickaxe,minecraft:stone_axe,minecraft:stone_hoe,minecraft:iron_sword,minecraft:iron_shovel,minecraft:iron_pickaxe,minecraft:iron_axe,minecraft:iron_hoe";
-    private static final String DEFAULT_DEPLOYER_CONSUMABLE_ITEMS = LEGACY_DEFAULT_DEPLOYER_CONSUMABLE_ITEMS + ",ae2:fluix_sword,ae2:fluix_shovel,ae2:fluix_pickaxe,ae2:fluix_axe,ae2:fluix_hoe";
-    private static final List<String> AE2_FLUIX_TOOL_IDS = List.of(
-            "ae2:fluix_sword", "ae2:fluix_shovel", "ae2:fluix_pickaxe", "ae2:fluix_axe", "ae2:fluix_hoe"
-    );
+    private static final String DEFAULT_DEPLOYER_CONSUMABLE_ITEMS = DeployerToolRules.DEFAULT_CONSUMABLE_ITEM_IDS_CSV;
     public static final Gameplay GAMEPLAY;
     public static final ForgeConfigSpec GAMEPLAY_SPEC;
     public static final String GAMEPLAY_CONFIG_FILE_NAME = BetterDurability.MOD_ID + "-gameplay.toml";
@@ -76,7 +73,7 @@ public abstract class BetterDurabilityConfig {
     public static boolean isDeployerConsumable(Item pItem) {
         String configuredIds = PolicyConfig.get("gameplay.deployerConsumableItems", DEFAULT_DEPLOYER_CONSUMABLE_ITEMS).replaceAll("\\s+", "");
         String itemId = BuiltInRegistries.ITEM.getKey(pItem).toString();
-        if (configuredIds.equals(LEGACY_DEFAULT_DEPLOYER_CONSUMABLE_ITEMS) && AE2_FLUIX_TOOL_IDS.contains(itemId)) {
+        if (DeployerToolRules.isLegacyDefaultConfiguration(configuredIds) && DeployerToolRules.isAe2FluixTool(itemId)) {
             return true;
         }
         return parseItemList(configuredIds).contains(pItem);

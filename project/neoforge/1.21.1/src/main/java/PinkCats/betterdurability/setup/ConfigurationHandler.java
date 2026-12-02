@@ -4,6 +4,7 @@ import com.google.common.collect.ImmutableList;
 import PinkCats.betterdurability.BetterDurability;
 import PinkCats.betterdurability.network.PolicySyncPayload;
 import PinkCats.betterdurability.util.VanillaDamageableType;
+import betterdurability.shared.DeployerToolRules;
 import net.minecraft.core.registries.BuiltInRegistries;
 import net.minecraft.resources.ResourceLocation;
 import net.minecraft.server.MinecraftServer;
@@ -23,17 +24,8 @@ import java.util.Set;
 
 @EventBusSubscriber(modid = BetterDurability.MOD_ID, bus = EventBusSubscriber.Bus.MOD)
 public final class ConfigurationHandler {
-    public static final List<String> LEGACY_DEFAULT_DEPLOYER_CONSUMABLE_ITEM_IDS = List.of(
-            "minecraft:wooden_sword", "minecraft:wooden_shovel", "minecraft:wooden_pickaxe", "minecraft:wooden_axe", "minecraft:wooden_hoe",
-            "minecraft:stone_sword", "minecraft:stone_shovel", "minecraft:stone_pickaxe", "minecraft:stone_axe", "minecraft:stone_hoe",
-            "minecraft:iron_sword", "minecraft:iron_shovel", "minecraft:iron_pickaxe", "minecraft:iron_axe", "minecraft:iron_hoe"
-    );
-    public static final List<String> DEFAULT_DEPLOYER_CONSUMABLE_ITEM_IDS = List.of(
-            "minecraft:wooden_sword", "minecraft:wooden_shovel", "minecraft:wooden_pickaxe", "minecraft:wooden_axe", "minecraft:wooden_hoe",
-            "minecraft:stone_sword", "minecraft:stone_shovel", "minecraft:stone_pickaxe", "minecraft:stone_axe", "minecraft:stone_hoe",
-            "minecraft:iron_sword", "minecraft:iron_shovel", "minecraft:iron_pickaxe", "minecraft:iron_axe", "minecraft:iron_hoe",
-            "ae2:fluix_sword", "ae2:fluix_shovel", "ae2:fluix_pickaxe", "ae2:fluix_axe", "ae2:fluix_hoe"
-    );
+    public static final List<String> LEGACY_DEFAULT_DEPLOYER_CONSUMABLE_ITEM_IDS = DeployerToolRules.LEGACY_DEFAULT_CONSUMABLE_ITEM_IDS;
+    public static final List<String> DEFAULT_DEPLOYER_CONSUMABLE_ITEM_IDS = DeployerToolRules.DEFAULT_CONSUMABLE_ITEM_IDS;
 
     public static final String CATEGORY_BLACKLISTS = "blacklists";
     public static final ModConfigSpec SERVER_CONFIG;
@@ -146,9 +138,7 @@ public final class ConfigurationHandler {
 
     private static PolicySnapshot readPolicy() {
         List<? extends String> configuredDeployerIds = DEPLOYER_CONSUMABLE_ITEM_IDS.get();
-        List<? extends String> effectiveDeployerIds = configuredDeployerIds.equals(LEGACY_DEFAULT_DEPLOYER_CONSUMABLE_ITEM_IDS)
-                ? DEFAULT_DEPLOYER_CONSUMABLE_ITEM_IDS
-                : configuredDeployerIds;
+        List<? extends String> effectiveDeployerIds = DeployerToolRules.effectiveConsumableItemIds(configuredDeployerIds);
 
         return new PolicySnapshot(
                 parseEnums(VanillaDamageableType.Category.class, DISABLED_CATEGORY_NAMES.get()),

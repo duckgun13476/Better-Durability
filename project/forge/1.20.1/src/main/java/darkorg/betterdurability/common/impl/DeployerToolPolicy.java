@@ -4,6 +4,7 @@ import darkorg.betterdurability.common.config.BetterDurabilityConfig;
 import net.minecraft.world.entity.LivingEntity;
 import net.minecraft.world.item.ItemStack;
 import net.minecraftforge.fml.ModList;
+import betterdurability.shared.DeployerToolRules;
 
 /** Create Deployer-only tool consumption policy. */
 public final class DeployerToolPolicy {
@@ -19,7 +20,8 @@ public final class DeployerToolPolicy {
 
     /** Configured tools are deliberately consumable in a Create Deployer. */
     public static boolean destroysWhenBroken(ItemStack stack) {
-        if (darkorg.betterdurability.common.config.PolicyConfig.get("gameplay.protectEnchantedItems", true) && stack.isEnchanted()) {
+        if (DeployerToolRules.protectsEnchantedItem(
+                darkorg.betterdurability.common.config.PolicyConfig.get("gameplay.protectEnchantedItems", true), stack::isEnchanted)) {
             return false;
         }
 

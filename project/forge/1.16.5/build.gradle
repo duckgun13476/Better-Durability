@@ -97,6 +97,8 @@ tasks.withType(JavaCompile).configureEach {
 }
 
 sourceSets.main.java.srcDir project.file('../../../common/src/main/java')
+// This port does not implement the Create Deployer policy.
+sourceSets.main.java.exclude 'betterdurability/shared/DeployerToolRules.java'
 
 mixin { add sourceSets.main, 'betterdurability.refmap.json'; config 'betterdurability.mixins.json' }
 jar.manifest.attributes('MixinConfigs': 'betterdurability.mixins.json')

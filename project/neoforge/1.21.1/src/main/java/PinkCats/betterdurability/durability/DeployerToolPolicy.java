@@ -4,6 +4,7 @@ import PinkCats.betterdurability.setup.ConfigurationHandler;
 import net.minecraft.world.entity.LivingEntity;
 import net.minecraft.world.item.ItemStack;
 import net.neoforged.fml.ModList;
+import betterdurability.shared.DeployerToolRules;
 
 /** Create Deployer-only tool consumption policy. */
 public final class DeployerToolPolicy {
@@ -20,7 +21,7 @@ public final class DeployerToolPolicy {
     /** Configured tools are deliberately consumable in a Create Deployer. */
     public static boolean destroysWhenBroken(ItemStack stack) {
         ConfigurationHandler.PolicySnapshot policy = ConfigurationHandler.activePolicy();
-        if (policy.protectEnchantedItems() && stack.isEnchanted()) {
+        if (DeployerToolRules.protectsEnchantedItem(policy.protectEnchantedItems(), stack::isEnchanted)) {
             return false;
         }
         return policy.deployerConsumableItems().contains(stack.getItem().builtInRegistryHolder().key().location());

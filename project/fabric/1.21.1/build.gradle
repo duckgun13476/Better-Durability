@@ -20,6 +20,7 @@ java.toolchain.languageVersion = JavaLanguageVersion.of(21)
     }
 }
 // No official Create Fabric build for this MC version.
+sourceSets.main.java.exclude 'betterdurability/shared/DeployerToolRules.java'
 sourceSets.main.java.exclude 'darkorg/betterdurability/fabric/compat/create/**', 'darkorg/betterdurability/fabric/gameplay/DeployerToolPolicy.java'
 ['BrokenFrostWalkerMixin', 'BrokenThornsMixin', 'BrokenToolEffectsMixin', 'BrokenToolLivingEffectsMixin'].each {
     sourceSets.main.java.exclude "darkorg/betterdurability/fabric/gameplay/mixin/${it}.java"

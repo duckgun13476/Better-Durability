@@ -18,6 +18,7 @@ import net.minecraft.world.item.Item;
 import net.minecraft.world.item.Items;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
+import betterdurability.shared.DeployerToolRules;
 
 import java.io.IOException;
 import java.nio.charset.StandardCharsets;
@@ -36,11 +37,7 @@ public final class PolicyConfig {
     private static final ResourceLocation CHANNEL = new ResourceLocation("betterdurability", "policy_sync");
     private static final int MAX_PACKET_BYTES = 1_048_576;
     private static final String DEFAULT_BLACKLIST = "minecraft:carrot_on_a_stick,minecraft:warped_fungus_on_a_stick";
-    private static final String LEGACY_DEPLOYER_ITEMS = "minecraft:wooden_sword,minecraft:wooden_shovel,minecraft:wooden_pickaxe,minecraft:wooden_axe,minecraft:wooden_hoe,minecraft:stone_sword,minecraft:stone_shovel,minecraft:stone_pickaxe,minecraft:stone_axe,minecraft:stone_hoe,minecraft:iron_sword,minecraft:iron_shovel,minecraft:iron_pickaxe,minecraft:iron_axe,minecraft:iron_hoe";
-    private static final String DEFAULT_DEPLOYER_ITEMS = LEGACY_DEPLOYER_ITEMS
-            + ",ae2:fluix_sword,ae2:fluix_shovel,ae2:fluix_pickaxe,ae2:fluix_axe,ae2:fluix_hoe";
-    private static final Set<String> AE2_FLUIX_TOOL_IDS = Set.of("ae2:fluix_sword", "ae2:fluix_shovel",
-            "ae2:fluix_pickaxe", "ae2:fluix_axe", "ae2:fluix_hoe");
+    private static final String DEFAULT_DEPLOYER_ITEMS = DeployerToolRules.DEFAULT_CONSUMABLE_ITEM_IDS_CSV;
     private static final AtomicBoolean INITIALIZED = new AtomicBoolean();
     private static volatile Snapshot serverSnapshot = defaultSnapshot();
     private static volatile Snapshot clientMirror = serverSnapshot;
@@ -179,9 +176,9 @@ public final class PolicyConfig {
         String deployerIds = gameplay.get("deployerConsumableItems").getAsString();
         Set<Item> blacklist = parseItems(blacklistIds);
         Set<Item> deployerConsumables = parseItems(deployerIds);
-        if (withoutWhitespace(deployerIds).equals(LEGACY_DEPLOYER_ITEMS)) {
+        if (DeployerToolRules.isLegacyDefaultConfiguration(withoutWhitespace(deployerIds))) {
             Set<Item> compatible = new HashSet<>(deployerConsumables);
-            compatible.addAll(parseItems(String.join(",", AE2_FLUIX_TOOL_IDS)));
+            compatible.addAll(parseItems(String.join(",", DeployerToolRules.AE2_FLUIX_ITEM_IDS)));
             deployerConsumables = Collections.unmodifiableSet(compatible);
         }
         return new Snapshot(gameplay.get("defaultItemDestroySpeed").getAsDouble(),

@@ -5,6 +5,7 @@ import net.minecraft.world.item.Item;
 import net.minecraft.world.item.ItemStack;
 import net.minecraftforge.common.ForgeConfigSpec;
 import net.minecraftforge.fml.ModList;
+import betterdurability.shared.DeployerToolRules;
 
 import java.util.List;
 
@@ -13,17 +14,7 @@ import java.util.List;
  * is recognized through its fake-player class name.
  */
 public final class DeployerToolPolicy {
-    private static final List<String> LEGACY_DEFAULT_CONSUMABLE_ITEM_IDS = List.of(
-            "minecraft:wooden_sword", "minecraft:wooden_shovel", "minecraft:wooden_pickaxe", "minecraft:wooden_axe", "minecraft:wooden_hoe",
-            "minecraft:stone_sword", "minecraft:stone_shovel", "minecraft:stone_pickaxe", "minecraft:stone_axe", "minecraft:stone_hoe",
-            "minecraft:iron_sword", "minecraft:iron_shovel", "minecraft:iron_pickaxe", "minecraft:iron_axe", "minecraft:iron_hoe"
-    );
-    private static final List<String> DEFAULT_CONSUMABLE_ITEM_IDS = List.of(
-            "minecraft:wooden_sword", "minecraft:wooden_shovel", "minecraft:wooden_pickaxe", "minecraft:wooden_axe", "minecraft:wooden_hoe",
-            "minecraft:stone_sword", "minecraft:stone_shovel", "minecraft:stone_pickaxe", "minecraft:stone_axe", "minecraft:stone_hoe",
-            "minecraft:iron_sword", "minecraft:iron_shovel", "minecraft:iron_pickaxe", "minecraft:iron_axe", "minecraft:iron_hoe",
-            "ae2:fluix_sword", "ae2:fluix_shovel", "ae2:fluix_pickaxe", "ae2:fluix_axe", "ae2:fluix_hoe"
-    );
+    private static final List<String> DEFAULT_CONSUMABLE_ITEM_IDS = DeployerToolRules.DEFAULT_CONSUMABLE_ITEM_IDS;
     private static final String MODERN_DEPLOYER_FAKE_PLAYER =
             "com.simibubi.create.content.kinetics.deployer.DeployerFakePlayer";
     private static final String LEGACY_DEPLOYER_FAKE_PLAYER =
@@ -62,16 +53,14 @@ public final class DeployerToolPolicy {
     }
 
     public static boolean destroysWhenBroken(ItemStack stack) {
-        if (darkorg.betterdurability.config.PolicyConfig.get("deployer.protectEnchantedItems", true) && stack.isEnchanted()) {
+        if (DeployerToolRules.protectsEnchantedItem(
+                darkorg.betterdurability.config.PolicyConfig.get("deployer.protectEnchantedItems", true), stack::isEnchanted)) {
             return false;
         }
 
         Item item = stack.getItem();
         List<? extends String> configuredIds = darkorg.betterdurability.config.PolicyConfig.get("deployer.consumableItemIds", DEFAULT_CONSUMABLE_ITEM_IDS);
-        List<? extends String> effectiveIds = configuredIds.equals(LEGACY_DEFAULT_CONSUMABLE_ITEM_IDS)
-                ? DEFAULT_CONSUMABLE_ITEM_IDS
-                : configuredIds;
-        return effectiveIds.contains(item.getRegistryName().toString());
+        return DeployerToolRules.isConsumable(configuredIds, item.getRegistryName().toString());
     }
 
     public static boolean shouldShowConsumableWarning(ItemStack stack) {

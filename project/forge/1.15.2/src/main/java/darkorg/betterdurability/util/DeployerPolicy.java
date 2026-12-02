@@ -1,6 +1,7 @@
 package darkorg.betterdurability.util;
 
 import darkorg.betterdurability.config.PolicyConfig;
+import betterdurability.shared.DeployerToolRules;
 import java.util.ArrayList;
 import java.util.Arrays;
 import java.util.Collections;
@@ -25,7 +26,8 @@ public final class DeployerPolicy {
         builder.pop();
     }
     public static boolean consumes(ItemStack stack) {
-        return !stack.isEmpty() && !(stack.isEnchanted() && PolicyConfig.get("deployer.protectEnchantedItems", true))
+        return !stack.isEmpty() && !DeployerToolRules.protectsEnchantedItem(
+                stack::isEnchanted, () -> PolicyConfig.get("deployer.protectEnchantedItems", true))
                 && PolicyConfig.get("deployer.consumableItemIds", DEFAULTS).contains(String.valueOf(stack.getItem().getRegistryName()));
     }
 }
