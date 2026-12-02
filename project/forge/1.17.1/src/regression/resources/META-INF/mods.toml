@@ -1,0 +1,13 @@
+modLoader="javafml"
+loaderVersion="[37,38)"
+license="MIT"
+[[mods]]
+modId="bdc_armor_regression"
+version="1"
+displayName="BDC isolated armor regression"
+[[dependencies.bdc_armor_regression]]
+modId="betterdurability"
+mandatory=true
+versionRange="[1.3.20]"
+ordering="AFTER"
+side="BOTH"

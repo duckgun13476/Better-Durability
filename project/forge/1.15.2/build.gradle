@@ -1,0 +1,221 @@
+buildscript {
+    repositories {
+        maven { url = 'https://maven.minecraftforge.net' }
+        maven { url = 'https://repo.spongepowered.org/repository/maven-public/' }
+        maven { url = 'https://repo1.maven.org/maven2/' }
+        mavenCentral()
+    }
+    dependencies {
+        classpath 'org.spongepowered:mixingradle:0.7-SNAPSHOT'
+        classpath group: 'net.minecraftforge.gradle', name: 'ForgeGradle', version: '6.0.54'
+    }
+}
+apply from: project.file('../../../gradle/bdc-property-loader.gradle')
+apply plugin: 'net.minecraftforge.gradle'
+apply plugin: 'org.spongepowered.mixin'
+
+version = mod_version
+group = mod_group_id
+base.archivesName = mod_id
+
+java.toolchain.languageVersion = JavaLanguageVersion.of(11)
+def online = project.hasProperty('bdcOnline')
+def loadFtb = online || project.hasProperty('bdcFtbProbe')
+if (online && (project.hasProperty('bdcFtbProbe') || project.hasProperty('bdcMenuProbe')))
+    throw new GradleException('Online regression cannot use a self-closing client probe')
+
+minecraft {
+    mappings channel: 'snapshot', version: mappings_version
+
+    runs {
+        client {
+            workingDirectory project.file('run/client')
+            if (online) {
+                workingDirectory file('build/regression/online-client')
+                args '--username', 'BdcProbe', '--server', '127.0.0.1', '--port', '25885'
+                property 'mcp_tool_for_agent_client.bridge.port', '26885'
+            }
+            if (project.hasProperty('bdcMenuProbe') && project.hasProperty('bdcFtbProbe'))
+                throw new GradleException('Run client probes separately: each closes its own client')
+            if (project.hasProperty('bdcMenuProbe')) workingDirectory file('build/regression/menu-client')
+            if (project.hasProperty('bdcFtbProbe')) {
+                workingDirectory file('build/regression/ftb-client')
+                property 'bdc.ftbProbe', 'true'
+            }
+
+            mods {
+                mod_id {
+                    source sourceSets.main
+                }
+            }
+        }
+
+        server {
+            workingDirectory project.file('run/server')
+            if (online) args 'nogui'
+
+            mods {
+                mod_id {
+                    source sourceSets.main
+                }
+            }
+        }
+
+        data {
+            workingDirectory project.file('run')
+
+            if (project.hasProperty('bdcProbe')) {
+                workingDirectory file('build/regression/data-run')
+                if (project.hasProperty('bdcOreProbe')) property 'bdc.oreProbe', 'true'
+                args '--mod', 'bdc_stack_probe', '--all', '--output', file('build/regression/generated')
+            } else {
+                args '--mod', mod_id, '--all', '--output', file('src/generated/resources/'), '--existing', file('src/main/resources/')
+            }
+
+            mods {
+                mod_id {
+                    source sourceSets.main
+                }
+            }
+        }
+    }
+}
+
+sourceSets.main.resources {
+    srcDir 'src/generated/resources'
+    srcDir project.file('../../../common/src/main/resources')
+}
+
+repositories {
+    if (online && project.hasProperty('bdcOnlineCreate')) exclusiveContent {
+        forRepository { flatDir { dirs file('build/regression') } }
+        filter { includeVersion 'local.bdc.fixture', 'create', '0.3.1' }
+    }
+    if (project.hasProperty('bdcOnlineBridge')) exclusiveContent {
+        forRepository { flatDir { dirs file('build/regression') } }
+        filter { includeVersion 'local.bdc.fixture', 'mcp_tool_for_agent_client-forge-1.15.2', '0.1.14' }
+    }
+    if (loadFtb) exclusiveContent {
+        forRepository { flatDir { dirs file('build/regression') } }
+        filter { includeVersion 'local.bdc.fixture', 'ftb-ultimine', '1.0.8.5' }
+    }
+    if (project.hasProperty('bdcOreProbe')) exclusiveContent {
+        forRepository { flatDir { dirs file('build/regression') } }
+        filter { includeVersion 'local.bdc.fixture', 'OreExcavation', '1.7.151' }
+    }
+    maven { url = 'https://repo1.maven.org/maven2/' }
+    maven { url = 'https://maven.minecraftforge.net/' }
+    maven { url = 'https://libraries.minecraft.net/' }
+    exclusiveContent {
+        forRepository { maven { url = 'https://repo.spongepowered.org/repository/maven-public/' } }
+        filter { includeModule 'org.spongepowered', 'mixin' }
+    }
+}
+
+dependencies {
+    if (online && project.hasProperty('bdcOnlineCreate')) {
+        def create = file('build/regression/create-0.3.1.jar')
+        if (!create.isFile() || java.security.MessageDigest.getInstance('SHA-256').digest(create.bytes).encodeHex().toString() != '312f7513fefd87a0b937c0c7260bebda129733744ad544b8af9fecf30e6dcd13')
+            throw new GradleException('Expected Create 1.15.2 CurseForge file 3260164')
+        runtimeOnly fg.deobf('local.bdc.fixture:create:0.3.1')
+    }
+    if (online && project.hasProperty('bdcOnlineBridge')) {
+        def bridge = file('build/regression/mcp_tool_for_agent_client-forge-1.15.2-0.1.14.jar')
+        if (!bridge.isFile() || java.security.MessageDigest.getInstance('SHA-256').digest(bridge.bytes).encodeHex().toString() != '35fa0023b528e7ff59e3a35420bd99736e26b32d01453ee47d911817f6f7d91f')
+            throw new GradleException('Expected the verified MCP 1.15.2 online regression bridge')
+        runtimeOnly fg.deobf('local.bdc.fixture:mcp_tool_for_agent_client-forge-1.15.2:0.1.14')
+    }
+    if (loadFtb) {
+        def ftb = file('build/regression/ftb-ultimine-1.0.8.5.jar')
+        if (!ftb.isFile() || java.security.MessageDigest.getInstance('SHA-256').digest(ftb.bytes).encodeHex().toString() != '163e945badada3220b999b269ea05528dd5ef107963077512cfa0d7e2d11ea36')
+            throw new GradleException('Expected FTB Ultimine 1.15.2 CurseForge file 2966670')
+        runtimeOnly fg.deobf('local.bdc.fixture:ftb-ultimine:1.0.8.5')
+    }
+    if (project.hasProperty('bdcOreProbe')) {
+        def ore = file('build/regression/OreExcavation-1.7.151.jar')
+        if (!ore.isFile() || java.security.MessageDigest.getInstance('SHA-256').digest(ore.bytes).encodeHex().toString() != '8b060312cbb50777f187b8b5825b6cef48dd19f062df6b8efa04a477c5adc9cc')
+            throw new GradleException('Missing or incorrect Ore Excavation 1.7.151 regression jar')
+        runtimeOnly fg.deobf('local.bdc.fixture:OreExcavation:1.7.151')
+    }
+    if (project.hasProperty('bdcProbe') && project.hasProperty('bdcCreateProbeJar')) runtimeOnly files(file(project.property('bdcCreateProbeJar')))
+    annotationProcessor "org.spongepowered:mixin:0.8.5:processor"
+    minecraft "net.minecraftforge:forge:${minecraft_version}-${forge_version}"
+}
+
+jar {
+    archiveFileName = "${mod_id}-${mod_version}-forge-${minecraft_version}.jar"
+    manifest {
+        attributes(["Specification-Title"     : mod_name,
+                    "Specification-Vendor"    : mod_authors,
+                    "Specification-Version"   : "${minecraft_version}-${mod_version}",
+                    "Implementation-Title"    : project.name,
+                    "Implementation-Version"  : "${minecraft_version}-${mod_version}",
+                    "Implementation-Vendor"   : mod_authors,
+                    "Implementation-Timestamp": new Date().format("yyyy-MM-dd'T'HH:mm:ssZ")])
+    }
+}
+
+jar.finalizedBy('reobfJar')
+if (online) tasks.withType(JavaExec).matching { it.name in ['runServer', 'runClient'] }.configureEach {
+    javaLauncher.set(javaToolchains.launcherFor { languageVersion = JavaLanguageVersion.of(11) })
+    if (name == 'runServer') standardInput = System.in
+}
+
+tasks.withType(JavaCompile).configureEach {
+    options.encoding = 'UTF-8'
+}
+
+sourceSets.main.java.srcDir project.file('../../../common/src/main/java')
+
+mixin { add sourceSets.main, 'betterdurability.refmap.json'; config 'betterdurability.mixins.json' }
+jar.manifest.attributes('MixinConfigs': 'betterdurability.mixins.json')
+def shared = file('../1.16.5/src/main/java').canonicalFile
+sourceSets.main.java {
+    srcDir shared
+    exclude '**/compat/veinmining/**'
+    exclude { entry -> entry.file.toPath().startsWith(shared.toPath()) && file("src/main/java/${entry.path}").isFile() }
+}
+tasks.withType(JavaCompile).configureEach { options.release = 8 }
+sourceSets { regression { compileClasspath += sourceSets.main.compileClasspath + sourceSets.main.output } }
+if (project.hasProperty('bdcMenuProbe')) {
+    sourceSets.regression.java.srcDir '../1.14.4/src/menuProbe/java'
+    minecraft.runs.client.mods { bdc_stack_probe { source sourceSets.regression } }
+    tasks.withType(JavaExec).matching { it.name == 'runClient' }.configureEach {
+        dependsOn 'regressionClasses'
+        javaLauncher.set(javaToolchains.launcherFor { languageVersion = JavaLanguageVersion.of(11) })
+        def started = 0L
+        doFirst { started = System.currentTimeMillis() }
+        doLast {
+            def receipt = file('build/regression/menu-client/name-result.txt')
+            if (!receipt.isFile() || receipt.lastModified() < started || !receipt.text.startsWith('BDC_MENU_PASS 1.15.2 '))
+                throw new GradleException('Missing fresh native menu regression result')
+        }
+    }
+}
+if (project.hasProperty('bdcFtbProbe')) {
+    sourceSets.regression.java.srcDir 'src/ftbClientProbe/java'
+    minecraft.runs.client.mods { bdc_stack_probe { source sourceSets.regression } }
+    tasks.withType(JavaExec).matching { it.name == 'runClient' }.configureEach {
+        dependsOn 'regressionClasses'
+        javaLauncher.set(javaToolchains.launcherFor { languageVersion = JavaLanguageVersion.of(11) })
+        def started = 0L
+        doFirst { started = System.currentTimeMillis() }
+        doLast {
+            def receipt = file('build/regression/ftb-client/bdc-ftb-client-result.txt')
+            if (!receipt.isFile() || receipt.lastModified() < started || !receipt.text.contains('BDC115_FTB_CLIENT_PASS'))
+                throw new GradleException('Missing fresh native FTB client regression receipt')
+        }
+    }
+}
+if (project.hasProperty('bdcProbe')) {
+    minecraft.runs.data.mods { bdc_stack_probe { source sourceSets.regression } }
+    tasks.withType(JavaExec).matching { it.name == 'runData' }.configureEach {
+        dependsOn 'regressionClasses'
+        javaLauncher.set(javaToolchains.launcherFor { languageVersion = JavaLanguageVersion.of(11) })
+    }
+}
+processResources {
+    def metadata = ['mod_id','mod_name','mod_description','mod_license','mod_version'].collectEntries { [(it):project.property(it)] }
+    inputs.properties(metadata)
+    filesMatching('META-INF/mods.toml') { expand(metadata) }
+}

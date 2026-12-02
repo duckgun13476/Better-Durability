@@ -1,0 +1,25 @@
+{
+  "schemaVersion": 1,
+  "id": "bdc_regression_fixture",
+  "version": "1.0.0",
+  "name": "BDC Fabric 1.21.1 regression fixture",
+  "environment": "*",
+  "entrypoints": {
+    "client": ["local.bdc.gametest.TooltipRegressionClient"],
+    "main": [
+      "local.bdc.gametest.BdcRegressionFixture",
+      "local.bdc.gametest.ConnectedFtbProbe"
+    ],
+    "fabric-gametest": [
+      "local.bdc.gametest.BdcGameTests",
+      "local.bdc.gametest.MeleeGameTests",
+      "local.bdc.gametest.DurabilityBoundaryGameTests",
+      "local.bdc.gametest.FrostWalkerGameTests"
+    ]
+  },
+  "depends": {
+    "minecraft": "1.21.1",
+    "betterdurability": "*",
+    "fabric-api": "*"
+  }
+}

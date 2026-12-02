@@ -5,7 +5,6 @@ import com.google.gson.GsonBuilder;
 import com.google.gson.JsonElement;
 import com.google.gson.JsonObject;
 import com.google.gson.JsonParser;
-import net.fabricmc.fabric.api.command.v2.CommandRegistrationCallback;
 import net.fabricmc.fabric.api.networking.v1.PacketByteBufs;
 import net.fabricmc.fabric.api.networking.v1.ServerPlayConnectionEvents;
 import net.fabricmc.fabric.api.networking.v1.ServerPlayNetworking;
@@ -68,7 +67,7 @@ public final class PolicyConfig {
             }
         });
         ServerPlayConnectionEvents.JOIN.register((handler, sender, server) -> sendSnapshot(handler.player));
-        CommandRegistrationCallback.EVENT.register((dispatcher, registryAccess, environment) ->
+        ReloadRegistration.register(dispatcher ->
                 dispatcher.register(Commands.literal("betterdurability")
                         .then(Commands.literal("reload")
                                 .requires(source -> source.hasPermission(2))

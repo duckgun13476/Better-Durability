@@ -1,0 +1,29 @@
+buildscript {
+    repositories {
+        maven { url = 'https://maven.fabricmc.net/' }
+        gradlePluginPortal()
+        mavenCentral()
+    }
+    dependencies { classpath 'net.fabricmc:fabric-loom:1.10.5' }
+}
+apply plugin: 'fabric-loom'
+apply from: file('../../../gradle/bdc-fabric.gradle')
+
+// Use the full Fabric baseline policy, including armor; legacy Forge 1.18 lacks its armor threshold.
+def forgeUtil = file('../../forge/1.19.2/src/main/java/darkorg/betterdurability/util').canonicalFile
+sourceSets.main.java.srcDir forgeUtil
+sourceSets.main.java.exclude { entry ->
+    entry.file.parentFile == forgeUtil && !(entry.name in ['ItemUtil.java', 'StackUtil.java'])
+}
+
+['java', 'resources'].each { kind ->
+    def roots = ['src/main/', '../1.19.2/src/main/', '../1.20.1/src/main/'].collect {
+        file(it + kind).canonicalFile
+    }
+    def inputs = sourceSets.main."$kind"
+    roots.tail().each { inputs.srcDir it }
+    inputs.exclude { entry ->
+        def owner = roots.findIndexOf { entry.file.toPath().startsWith(it.toPath()) }
+        owner > 0 && roots.take(owner).any { new File(it, entry.path).isFile() }
+    }
+}

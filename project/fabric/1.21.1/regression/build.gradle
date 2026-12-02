@@ -1,0 +1,131 @@
+plugins {
+    id 'fabric-loom' version '1.10.5'
+}
+
+group = 'local.bdc'
+version = '1.0.0'
+
+repositories {
+    maven { url = 'https://maven.fabricmc.net/' }
+    mavenCentral()
+}
+
+def metadata = new Properties()
+['bdc-common.properties', 'bdc-versions/project-fabric-1.21.1.properties'].each { name ->
+    file('../../../../gradle/' + name).withInputStream { metadata.load(it) }
+}
+def builtJar = '../../../../output/' + metadata.release_version + '/' + metadata.mod_id +
+        '-' + metadata.release_version + '-fabric-' + metadata.minecraft_version + '.jar'
+def bdcJar = file(providers.gradleProperty('bdcJar').getOrElse(builtJar))
+if (!bdcJar.isFile()) throw new GradleException("Build the Fabric target first; missing ${bdcJar}")
+
+dependencies {
+    minecraft "com.mojang:minecraft:${metadata.minecraft_version}"
+    mappings loom.officialMojangMappings()
+    modImplementation "net.fabricmc:fabric-loader:${metadata.fabric_loader_version}"
+    modImplementation "net.fabricmc.fabric-api:fabric-api:${metadata.fabric_api_version}"
+    modImplementation files(bdcJar)
+    if (project.hasProperty('bdcClientBridge')) {
+        def bridge = file(project.property('bdcClientBridge'))
+        if (!bridge.isFile()) throw new GradleException("Missing MCP client bridge: ${bridge}")
+        modRuntimeOnly files(bridge)
+    }
+    if (project.hasProperty('bdcFtbClasspath')) {
+        project.property('bdcFtbClasspath').split(';').each { path ->
+            def dep = file(path)
+            if (!dep.isFile()) throw new GradleException("Missing FTB regression dependency: ${dep}")
+            modRuntimeOnly files(dep)
+        }
+    }
+    if (project.hasProperty('bdcVeinMining')) {
+        def upstream = file(project.property('bdcVeinMining'))
+        modRuntimeOnly files(upstream)
+        def spectre = zipTree(upstream).matching { include 'META-INF/jars/spectrelib-*.jar' }.singleFile
+        modRuntimeOnly files(spectre)
+        runtimeOnly files(zipTree(spectre).matching { include 'META-INF/jars/*.jar' }.files)
+    }
+}
+
+def withVein = project.hasProperty('bdcVeinMining')
+def withFtb = project.hasProperty('bdcFtbClasspath')
+def extraTests = (withVein ? ['VeinMiningTests'] : []) + (withFtb ? ['FtbUltimineTests'] : [])
+def reportName = 'bdc-' + (withVein ? 'vein-' : '') + (withFtb ? 'ftb-' : '') + 'gametest-report.xml'
+processResources {
+    inputs.property('optionalTests', extraTests)
+    filesMatching('fabric.mod.json') {
+        filter { line -> line.replace('"local.bdc.gametest.FrostWalkerGameTests"',
+                (['FrostWalkerGameTests'] + extraTests).collect { '"local.bdc.gametest.' + it + '"' }.join(', ')) }
+    }
+}
+
+loom {
+    runs {
+        client { runDir 'run/client' }
+        onlineClient {
+            client()
+            runDir 'run/online-client'
+        }
+        onlineServer {
+            server()
+            runDir 'run/online-server'
+            programArg 'nogui'
+            if (withFtb) vmArgs '-Dbdc.test.ftbOnline=true'
+        }
+        menuTooltipClient {
+            client()
+            runDir 'run/menu-tooltip-client'
+            vmArgs '-Dbdc.test.menuTooltip=true'
+        }
+        gameTestServer {
+            server()
+            name 'BDC Fabric 1.21.1 focused GameTests'
+            runDir 'run'
+            vmArgs '-Dfabric-api.gametest=true'
+            vmArgs "-Dfabric-api.gametest.report-file=${file('run/' + reportName).absolutePath}"
+        }
+    }
+}
+
+java {
+    toolchain.languageVersion = JavaLanguageVersion.of(21)
+    withSourcesJar()
+}
+
+// A separate task lets operators verify the launch prerequisites without running Minecraft.
+def checkOnlineServer = tasks.register('checkOnlineServerSettings') {
+    doLast {
+        def settings = { String name ->
+            def properties = new Properties()
+            def source = file("run/online-server/${name}")
+            if (source.isFile()) source.withInputStream { properties.load(it) }
+            properties
+        }
+        if (settings('server.properties').getProperty('server-ip') != '127.0.0.1')
+            throw new GradleException('The isolated online fixture must bind server-ip=127.0.0.1.')
+        if (settings('eula.txt').getProperty('eula') != 'true')
+            throw new GradleException('The owner must accept the EULA for this isolated server before launch.')
+    }
+}
+tasks.named('runOnlineServer') {
+    dependsOn checkOnlineServer
+    standardInput = System.in
+}
+
+tasks.named('runMenuTooltipClient') {
+    def start = 0L
+    doFirst { start = System.currentTimeMillis() }
+    doLast {
+        def receipt = file('run/menu-tooltip-client/regression/name-result.txt')
+        if (!receipt.isFile() || receipt.lastModified() < start || !receipt.text.startsWith('PASS:'))
+            throw new GradleException('Client exited without a fresh name regression receipt')
+    }
+}
+
+tasks.named('jar') {
+    archiveBaseName = 'bdc-fabric-1211-regression-fixture'
+}
+
+tasks.withType(JavaExec).configureEach {
+    javaLauncher.set(javaToolchains.launcherFor { languageVersion = JavaLanguageVersion.of(21) })
+    jvmArgs '-XX:ActiveProcessorCount=4'
+}

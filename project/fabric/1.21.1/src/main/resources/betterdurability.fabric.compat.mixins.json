@@ -1,0 +1,16 @@
+{
+  "required": true,
+  "minVersion": "0.8",
+  "package": "darkorg.betterdurability.fabric.compat",
+  "refmap": "betterdurability.refmap.json",
+  "compatibilityLevel": "JAVA_21",
+  "mixins": [
+    "veinmining.VeinMiningLogicMixin",
+    "ftbultimine.FTBUltimineMixin"
+  ],
+  "client": [],
+  "server": [],
+  "injectors": {
+    "defaultRequire": 1
+  }
+}

@@ -1,0 +1,15 @@
+modLoader="javafml"
+loaderVersion="[31,32)"
+license="${mod_license}"
+[[mods]]
+modId="${mod_id}"
+version="${mod_version}"
+displayName="${mod_name}"
+logoFile="betterdurability.png"
+description='''${mod_description}'''
+[[dependencies.betterdurability]]
+modId="minecraft"
+mandatory=true
+versionRange="[1.15.2,1.16)"
+ordering="NONE"
+side="BOTH"

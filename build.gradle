@@ -90,3 +90,28 @@ apply from: rootProject.file('gradle/bdc-discord-publishing.gradle')
 tasks.named('packageAllVersions').configure {
     dependsOn 'packageFabric26Versions'
 }
+
+// Each port is an independent native Gradle project. Keep the legacy plugin
+// classpaths separate and use the same root wrapper as its tested -p command.
+def cscPortBuilds = ['forge': ['1.14.4','1.15.2','1.17.1'], 'fabric': ['1.18.2','1.21.1']].collectMany { loader, versions ->
+    versions.collect { mc ->
+        tasks.register("${loader}${mc.replace('.', '')}Build", Exec) {
+            group = 'build'
+            description = "Build the local ${loader} ${mc} distribution."
+            workingDir rootDir
+            if (System.getProperty('os.name').toLowerCase(Locale.ROOT).contains('windows')) {
+                commandLine 'cmd', '/d', '/c', 'gradlew.bat'
+            } else {
+                commandLine 'sh', './gradlew'
+            }
+            args '-p', "project/${loader}/${mc}", '--gradle-user-home', gradle.gradleUserHomeDir.absolutePath,
+                    'build', '--no-configuration-cache', '--console=plain'
+            if (gradle.startParameter.offline) args '--offline'
+            def paths = project.findProperty('org.gradle.java.installations.paths')
+            if (paths) args "-Porg.gradle.java.installations.paths=${paths}"
+        }
+    }
+}
+tasks.register('buildCscPorts') { group = 'build'; dependsOn cscPortBuilds }
+tasks.named('buildAllVersions').configure { dependsOn 'buildCscPorts' }
+tasks.named('packageAllVersions').configure { dependsOn 'buildCscPorts' }

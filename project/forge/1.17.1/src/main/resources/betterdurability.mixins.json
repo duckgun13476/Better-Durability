@@ -1,0 +1,24 @@
+{
+  "required": true,
+  "minVersion": "0.8",
+  "package": "darkorg.betterdurability.mixin",
+  "refmap": "betterdurability.refmap.json",
+  "compatibilityLevel": "JAVA_16",
+  "mixins": [
+    "BrokenShieldMixin",
+    "compat.veinmining.VeinMiningLogicMixin",
+    "compat.veinmining.FirstBlockWearMixin",
+    "compat.veinmining.DeferVeinMiningMixin",
+    "compat.oreexcavation.MiningAgentMixin",
+    "compat.oreexcavation.MiningSchedulerMixin",
+    "BrokenToolEnchantmentsMixin",
+    "BrokenThornsMixin",
+    "MixinFrostWalkerEnchantment",
+    "BrokenArmorAttributesMixin",
+    "compat.create.LegacyCreateDeployerHandlerMixin",
+    "MixinItemStack"
+  ],
+  "injectors": {
+    "defaultRequire": 1
+  }
+}

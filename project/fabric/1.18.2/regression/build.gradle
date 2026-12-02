@@ -1,0 +1,175 @@
+plugins {
+    id 'fabric-loom' version '1.10.5'
+}
+
+group = 'local.bdc'
+version = '1.0.0'
+
+repositories {
+    maven { url = 'https://maven.fabricmc.net/' }
+    mavenCentral()
+}
+
+def metadata = new Properties()
+['bdc-common.properties', 'bdc-versions/project-fabric-1.18.2.properties'].each { name ->
+    file('../../../../gradle/' + name).withInputStream { metadata.load(it) }
+}
+def builtJar = '../../../../output/' + metadata.release_version + '/' + metadata.mod_id +
+        '-' + metadata.release_version + '-fabric-' + metadata.minecraft_version + '.jar'
+def bdcJar = file(providers.gradleProperty('bdcJar').getOrElse(builtJar))
+if (!bdcJar.isFile()) throw new GradleException("Build the Fabric target first; missing ${bdcJar}")
+
+def optionalCases = [
+        bdcVeinMining: ['VeinMiningTests', 'stoppredicatetracksactualdurabilitytransitions'],
+        bdcCreate: ['CreateDeployerTests', 'deployerconsumeslistedtoolsandstallswithprotectedtools'],
+        bdcFtbUltimine: ['FtbUltimineTests', 'nativeeligibilitytracksheldtooldurability']
+].findAll { key, value -> project.hasProperty(key) }
+def reportFile = file('run/bdc-' + (optionalCases ? optionalCases.keySet().collect {
+    it.substring(3).toLowerCase(Locale.ROOT)
+}.join('-') + '-' : '') + 'gametest-report.xml')
+
+dependencies {
+    minecraft "com.mojang:minecraft:${metadata.minecraft_version}"
+    mappings loom.officialMojangMappings()
+    modImplementation "net.fabricmc:fabric-loader:${metadata.fabric_loader_version}"
+    modImplementation "net.fabricmc.fabric-api:fabric-api:${metadata.fabric_api_version}"
+    modImplementation files(bdcJar)
+    if (project.hasProperty('bdcCreate')) {
+        def createJar = file(project.property('bdcCreate'))
+        if (!createJar.isFile()) throw new GradleException("Missing Create regression artifact: ${createJar}")
+        modRuntimeOnly files(createJar)
+        // Loom development runs need the libraries shipped inside the upstream distribution.
+        def bundled = zipTree(createJar).matching { include 'META-INF/jars/*.jar' }.files
+        modRuntimeOnly files(bundled)
+        // Use only second-level modules not already supplied by the loader, Fabric API
+        // or the top-level distribution (Registrate also embeds an older Porting Lib).
+        bundled.each { library ->
+            def nested = zipTree(library).matching {
+                include 'META-INF/jars/Fabric-ASM-*.jar', 'META-INF/jars/serialization-hooks-*.jar',
+                        'META-INF/jars/dripstone-fluid-lib-*.jar'
+            }.files
+            if (!nested.empty) modRuntimeOnly files(nested)
+        }
+    }
+    if (providers.gradleProperty('bdcFtbUltimine').isPresent()) {
+        ['bdcFtbUltimine', 'bdcFtbLibrary', 'bdcArchitectury'].each { name ->
+            def path = providers.gradleProperty(name).getOrNull()
+            if (!path || !file(path).isFile()) throw new GradleException("Missing local regression dependency: ${name}")
+            modRuntimeOnly files(file(path))
+        }
+    }
+    if (providers.gradleProperty('bdcVeinMining').isPresent()) {
+        def upstream = file(providers.gradleProperty('bdcVeinMining').get())
+        if (!upstream.isFile()) throw new GradleException("Missing Vein Mining test artifact: ${upstream}")
+        modRuntimeOnly files(upstream)
+    }
+    if (providers.gradleProperty('bdcClientBridge').isPresent()) {
+        def bridge = file(providers.gradleProperty('bdcClientBridge').get())
+        if (!bridge.isFile()) throw new GradleException("Missing local client bridge: ${bridge}")
+        modRuntimeOnly files(bridge)
+    }
+}
+
+loom {
+    runs {
+        client { runDir 'run/client' }
+        onlineClient {
+            client()
+            runDir 'run/online-client'
+            programArgs '--username', 'BdcProbe', '--server', '127.0.0.1', '--port', '25882'
+            vmArgs '-Dbdc.test.keepClientOpen=true'
+        }
+        onlineServer {
+            server()
+            runDir 'run/online-server'
+            programArg 'nogui'
+            if (project.hasProperty('bdcFtbUltimine')) vmArgs '-Dbdc.test.ftbOnline=true'
+        }
+        createTooltipClient {
+            client()
+            runDir 'run/create-client'
+            vmArgs '-Dbdc.test.requireCreate=true'
+        }
+        gameTestServer {
+            server()
+            name 'BDC Fabric 1.18.2 focused GameTests'
+            // Keep the FTB fixture's world and generated config independent of the Create run.
+            runDir project.hasProperty('bdcFtbUltimine') ? 'run/ftb-gametest' : 'run'
+            vmArgs '-Dfabric-api.gametest=true'
+            vmArgs "-Dfabric-api.gametest.report-file=${reportFile.absolutePath}"
+        }
+    }
+}
+
+tasks.named('runOnlineServer') {
+    doFirst {
+        def settingsAt = { name ->
+            def source = file("run/online-server/${name}")
+            def values = new Properties()
+            if (source.isFile()) source.withInputStream { values.load(it) }
+            values
+        }
+        if (settingsAt('eula.txt').getProperty('eula') != 'true')
+            throw new GradleException('The owner must accept the EULA for this isolated server before launch.')
+        if (settingsAt('server.properties').getProperty('server-ip') != '127.0.0.1')
+            throw new GradleException('The isolated online fixture must bind server-ip=127.0.0.1.')
+    }
+}
+
+if (optionalCases) {
+    tasks.named('runGameTestServer') {
+        def startedAt = 0L
+        doFirst {
+            def manifest = new groovy.json.JsonSlurper().parse(file('build/resources/main/fabric.mod.json'))
+            optionalCases.values().each { spec ->
+                if (!manifest.entrypoints.'fabric-gametest'.contains('local.bdc.gametest.' + spec[0]))
+                    throw new GradleException("Missing GameTest fixture: ${spec[0]}")
+            }
+            startedAt = System.currentTimeMillis()
+        }
+        doLast {
+            def report = reportFile
+            if (!report.isFile() || report.lastModified() < startedAt) {
+                throw new GradleException("No fresh GameTest XML: ${report}")
+            }
+            def doc = javax.xml.parsers.DocumentBuilderFactory.newInstance().newDocumentBuilder().parse(report)
+            def cases = doc.getElementsByTagName('testcase')
+            def names = (0..<cases.length).collect { cases.item(it).getAttribute('name') }
+            def ids = optionalCases.values().collect { it[0].toLowerCase(Locale.ROOT) + '.' + it[1] }
+            if (!names.containsAll(ids) ||
+                    ['failure', 'error', 'skipped'].any { doc.getElementsByTagName(it).length }) {
+                throw new GradleException("Compatibility GameTests missing or unsuccessful: ${ids}")
+            }
+        }
+    }
+}
+
+java {
+    toolchain.languageVersion = JavaLanguageVersion.of(17)
+    withSourcesJar()
+}
+
+tasks.named('jar') {
+    archiveBaseName = 'bdc-fabric-1182-regression-fixture'
+}
+
+// Loom's JavaExec otherwise inherits the Gradle daemon JVM instead of the target runtime.
+tasks.withType(JavaExec).configureEach {
+    javaLauncher.set(javaToolchains.launcherFor { languageVersion = JavaLanguageVersion.of(17) })
+    jvmArgs '-XX:ActiveProcessorCount=4'
+}
+
+def sharedTests = file('../../1.19.2/regression/src/main/java').canonicalFile
+sourceSets.main.java.srcDir sharedTests
+def extraEntries = optionalCases.values().collect { ', "local.bdc.gametest.' + it[0] + '"' }.join('')
+processResources {
+    inputs.property('extraEntries', extraEntries)
+    inputs.property('fixtureManifestFormat', 'json-entry-list-v2')
+    filesMatching('fabric.mod.json') {
+        filter { line -> line.replace('"local.bdc.gametest.BdcGameTests"]',
+                '"local.bdc.gametest.BdcGameTests"' + extraEntries + ']') }
+    }
+}
+sourceSets.main.java.exclude { entry ->
+    entry.file.toPath().startsWith(sharedTests.toPath()) && file("src/main/java/${entry.path}").isFile()
+}

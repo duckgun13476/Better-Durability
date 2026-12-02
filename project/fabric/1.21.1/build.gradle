@@ -1,0 +1,26 @@
+buildscript {
+    repositories {
+        maven { url = 'https://maven.fabricmc.net/' }
+        gradlePluginPortal()
+        mavenCentral()
+    }
+    dependencies { classpath 'net.fabricmc:fabric-loom:1.10.5' }
+}
+apply plugin: 'fabric-loom'
+apply from: file('../../../gradle/bdc-fabric.gradle')
+java.toolchain.languageVersion = JavaLanguageVersion.of(21)
+
+// Version-specific source files override the shared Fabric implementations.
+['java', 'resources'].each { kind ->
+    def shared = file('../1.20.1/src/main/' + kind).canonicalFile
+    def sources = sourceSets.main."$kind"
+    sources.srcDir shared
+    sources.exclude { entry ->
+        entry.file.toPath().startsWith(shared.toPath()) && file("src/main/${kind}/${entry.path}").isFile()
+    }
+}
+// No official Create Fabric build for this MC version.
+sourceSets.main.java.exclude 'darkorg/betterdurability/fabric/compat/create/**', 'darkorg/betterdurability/fabric/gameplay/DeployerToolPolicy.java'
+['BrokenFrostWalkerMixin', 'BrokenThornsMixin', 'BrokenToolEffectsMixin', 'BrokenToolLivingEffectsMixin'].each {
+    sourceSets.main.java.exclude "darkorg/betterdurability/fabric/gameplay/mixin/${it}.java"
+}

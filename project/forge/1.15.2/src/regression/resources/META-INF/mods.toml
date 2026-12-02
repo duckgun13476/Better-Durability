@@ -1,0 +1,7 @@
+modLoader="javafml"
+loaderVersion="[31,32)"
+license="MIT"
+[[mods]]
+modId="bdc_stack_probe"
+version="1"
+displayName="BDC isolated regression"

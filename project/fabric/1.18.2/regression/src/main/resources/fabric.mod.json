@@ -1,0 +1,18 @@
+{
+  "schemaVersion": 1,
+  "id": "bdc_gametest_fixture",
+  "version": "1.0.0",
+  "name": "BDC Fabric 1.18.2 focused regression fixture",
+  "environment": "*",
+  "entrypoints": {
+    "main": ["local.bdc.gametest.BdcGametestFixture", "local.bdc.gametest.ConnectedFtbProbe"],
+    "client": ["darkorg.betterdurability.test.TooltipRegressionClient", "darkorg.betterdurability.test.OnlineTooltipWitness"],
+    "fabric-gametest": ["local.bdc.gametest.BdcGameTests"]
+  },
+  "depends": {
+    "fabricloader": ">=0.17.2",
+    "fabric-api": "*",
+    "minecraft": "1.18.2",
+    "betterdurability": "*"
+  }
+}

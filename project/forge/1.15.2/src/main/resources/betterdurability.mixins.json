@@ -1,0 +1,19 @@
+{
+  "required": true,
+  "minVersion": "0.8",
+  "package": "darkorg.betterdurability.mixin",
+  "refmap": "betterdurability.refmap.json",
+  "compatibilityLevel": "JAVA_8",
+  "mixins": [
+    "BrokenShieldMixin",
+    "BrokenToolEnchantmentsMixin",
+    "BrokenToolStackMixin",
+    "compat.create.CreateDeployerHandlerMixin",
+    "compat.ftbultimine.FTBUltimineMixin",
+    "compat.oreexcavation.MiningAgentMixin",
+    "compat.oreexcavation.MiningSchedulerMixin"
+  ],
+  "injectors": {
+    "defaultRequire": 1
+  }
+}

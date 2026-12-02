@@ -1,0 +1,195 @@
+buildscript {
+    repositories {
+        maven { url = 'https://maven.minecraftforge.net' }
+        maven { url = 'https://repo.spongepowered.org/repository/maven-public/' }
+        maven { url = 'https://repo1.maven.org/maven2/' }
+        mavenCentral()
+    }
+    dependencies {
+        classpath 'org.spongepowered:mixingradle:0.7-SNAPSHOT'
+        classpath group: 'net.minecraftforge.gradle', name: 'ForgeGradle', version: '6.0.54'
+    }
+}
+apply from: project.file('../../../gradle/bdc-property-loader.gradle')
+apply plugin: 'net.minecraftforge.gradle'
+apply plugin: 'org.spongepowered.mixin'
+
+version = mod_version
+group = mod_group_id
+base.archivesName = mod_id
+
+java.toolchain.languageVersion = JavaLanguageVersion.of(8)
+def online = project.hasProperty('bdcOnline')
+if (online && project.hasProperty('bdcMenuProbe')) throw new GradleException('Online runs require a persistent client')
+
+minecraft {
+    mappings channel: 'snapshot', version: mappings_version
+
+    runs {
+        client {
+            workingDirectory project.file('run/client')
+            if (online) {
+                workingDirectory file('build/regression/online-client')
+                args '--username', 'BdcProbe', '--server', '127.0.0.1', '--port', '25886'
+                property 'mcp_tool_for_agent_client.bridge.port', '26886'
+            }
+            if (project.hasProperty('bdcMenuProbe')) workingDirectory file('build/regression/menu-client')
+
+            mods {
+                mod_id {
+                    source sourceSets.main
+                }
+            }
+        }
+
+        server {
+            workingDirectory project.file('run/server')
+            if (online) args 'nogui'
+
+            mods {
+                mod_id {
+                    source sourceSets.main
+                }
+            }
+        }
+
+        data {
+            workingDirectory project.file('run')
+
+            if (project.hasProperty('bdcProbe')) {
+                workingDirectory file('build/regression/data-run')
+                if (project.hasProperty('bdcOreProbe')) property 'bdc.oreProbe', 'true'
+                args '--mod', 'bdc_stack_probe', '--all', '--output', file('build/regression/generated')
+            } else {
+                args '--mod', mod_id, '--all', '--output', file('src/generated/resources/'), '--existing', file('src/main/resources/')
+            }
+
+            mods {
+                mod_id {
+                    source sourceSets.main
+                }
+            }
+        }
+    }
+}
+
+sourceSets.main.resources {
+    srcDir 'src/generated/resources'
+    srcDir project.file('../../../common/src/main/resources')
+}
+
+repositories {
+    if (online) exclusiveContent {
+        forRepository { flatDir { dirs file('build/regression') } }
+        filter {
+            includeVersion 'local.bdc.fixture', 'create', '0.2.3'
+            includeVersion 'local.bdc.fixture', 'mcp_tool_for_agent_client-forge-1.14.4', '0.1.14'
+        }
+    }
+    if (project.hasProperty('bdcOreProbe')) exclusiveContent {
+        forRepository { flatDir { dirs file('build/regression') } }
+        filter { includeVersion 'local.bdc.fixture', 'OreExcavation', '1.6.147' }
+    }
+    maven { url = 'https://repo1.maven.org/maven2/' }
+    maven { url = 'https://maven.minecraftforge.net/' }
+    maven { url = 'https://libraries.minecraft.net/' }
+    exclusiveContent {
+        forRepository { maven { url = 'https://repo.spongepowered.org/repository/maven-public/' } }
+        filter { includeModule 'org.spongepowered', 'mixin' }
+    }
+}
+
+dependencies {
+    if (online) {
+        def fixtures = ['create-0.2.3.jar': '06f673b0365be3a7770e3f497905bd4f158680b4b7158944dc7d4c086b8b41d3']
+        if (project.hasProperty('bdcOnlineBridge'))
+            fixtures['mcp_tool_for_agent_client-forge-1.14.4-0.1.14.jar'] = '31966897e928ca16086bf16b556b23bb4842c6ce7b82838af53aab8eec5ca6da'
+        fixtures.each { name, digest ->
+            def input = file("build/regression/${name}")
+            if (!input.isFile() || java.security.MessageDigest.getInstance('SHA-256').digest(input.bytes).encodeHex().toString() != digest)
+                throw new GradleException("Incorrect online regression fixture: ${name}")
+        }
+        runtimeOnly fg.deobf('local.bdc.fixture:create:0.2.3')
+        if (project.hasProperty('bdcOnlineBridge')) runtimeOnly fg.deobf('local.bdc.fixture:mcp_tool_for_agent_client-forge-1.14.4:0.1.14')
+    }
+    if (project.hasProperty('bdcOreProbe')) {
+        def ore = file('build/regression/OreExcavation-1.6.147.jar')
+        if (!ore.isFile() || java.security.MessageDigest.getInstance('SHA-256').digest(ore.bytes).encodeHex().toString() != '91420bf09fdf34c77dfb533aa75277cad58d44b793838b762a720623d73351c1')
+            throw new GradleException('Missing or incorrect Ore Excavation 1.6.147 regression jar')
+        runtimeOnly fg.deobf('local.bdc.fixture:OreExcavation:1.6.147')
+    }
+    compileOnly 'org.spongepowered:mixin:0.8.4'
+    if (project.hasProperty('bdcMixinBootstrap')) runtimeOnly files(file(project.property('bdcMixinBootstrap')))
+    if (project.hasProperty('bdcProbe') && project.hasProperty('bdcCreateProbeJar')) runtimeOnly files(file(project.property('bdcCreateProbeJar')))
+    annotationProcessor "org.spongepowered:mixin:0.8.5:processor"
+    minecraft "net.minecraftforge:forge:${minecraft_version}-${forge_version}"
+}
+
+jar {
+    archiveFileName = "${mod_id}-${mod_version}-forge-${minecraft_version}.jar"
+    manifest {
+        attributes(["Specification-Title"     : mod_name,
+                    "Specification-Vendor"    : mod_authors,
+                    "Specification-Version"   : "${minecraft_version}-${mod_version}",
+                    "Implementation-Title"    : project.name,
+                    "Implementation-Version"  : "${minecraft_version}-${mod_version}",
+                    "Implementation-Vendor"   : mod_authors,
+                    "Implementation-Timestamp": new Date().format("yyyy-MM-dd'T'HH:mm:ssZ")])
+    }
+}
+
+jar.finalizedBy('reobfJar')
+if (online) tasks.withType(JavaExec).matching { it.name in ['runServer', 'runClient'] }.configureEach {
+    javaLauncher.set(javaToolchains.launcherFor { languageVersion = JavaLanguageVersion.of(8) })
+    if (name == 'runServer') standardInput = System.in
+}
+
+tasks.withType(JavaCompile).configureEach {
+    options.encoding = 'UTF-8'
+}
+
+sourceSets.main.java.srcDir project.file('../../../common/src/main/java')
+
+mixin { add sourceSets.main, 'betterdurability.refmap.json' }
+// ModLauncher 4 namespaces service arguments under MixinBootstrap's service name.
+minecraft.runs.all { args '--mixinbootstrap.config', 'betterdurability.mixins.json' }
+jar.manifest.attributes('MixinConfigs': 'betterdurability.mixins.json')
+def shared = file('../1.16.5/src/main/java').canonicalFile
+sourceSets.main.java {
+    def migrated = file('../1.15.2/src/main/java').canonicalFile
+    srcDirs shared, migrated
+    exclude '**/compat/ftbultimine/**'
+    exclude { entry -> !entry.isDirectory() && entry.file.toPath().startsWith(shared.toPath()) && new File(migrated, entry.path).isFile() }
+    exclude { entry -> entry.file.toPath().startsWith(migrated.toPath()) && file("src/main/java/${entry.path}").isFile() }
+    exclude '**/compat/veinmining/**'
+    exclude { entry -> entry.file.toPath().startsWith(shared.toPath()) && file("src/main/java/${entry.path}").isFile() }
+}
+
+sourceSets { regression { java.srcDir '../1.15.2/src/regression/java'; compileClasspath += sourceSets.main.compileClasspath + sourceSets.main.output } }
+if (project.hasProperty('bdcMenuProbe')) {
+    sourceSets.regression.java.srcDir 'src/menuProbe/java'
+    minecraft.runs.client.mods { bdc_stack_probe { source sourceSets.regression } }
+    tasks.withType(JavaExec).matching { it.name == 'runClient' }.configureEach {
+        dependsOn 'regressionClasses'
+        javaLauncher.set(javaToolchains.launcherFor { languageVersion = JavaLanguageVersion.of(8) })
+        def start = 0L
+        doFirst { start = System.currentTimeMillis() }
+        doLast {
+            def receipt = file('build/regression/menu-client/name-result.txt')
+            if (!receipt.isFile() || receipt.lastModified() < start || !receipt.text.startsWith('BDC_MENU_PASS 1.14.4 '))
+                throw new GradleException('Missing fresh native menu regression result')
+        }
+    }
+}
+if (project.hasProperty('bdcProbe')) {
+    minecraft.runs.data.mods { bdc_stack_probe { source sourceSets.regression } }
+    tasks.withType(JavaExec).matching { it.name == 'runData' }.configureEach {
+        dependsOn 'regressionClasses'
+        javaLauncher.set(javaToolchains.launcherFor { languageVersion = JavaLanguageVersion.of(8) })
+    }
+}
+processResources {
+    def metadata = ['mod_id','mod_name','mod_description','mod_license','mod_version'].collectEntries { [(it):project.property(it)] }
+    inputs.properties(metadata)
+    filesMatching('META-INF/mods.toml') { expand(metadata) }
+}

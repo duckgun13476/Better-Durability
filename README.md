@@ -25,11 +25,11 @@ their normal performance.
 
 ## Supported versions
 
-- **Forge 1.16.5**
+- **Forge 1.14.4, 1.15.2, 1.16.5 and 1.17.1**
 - **Forge 1.18.2**
 - **Forge 1.19.2**
 - **Forge 1.20.1**
-- **Fabric 1.19.2 and 1.20.1** (local builds; require Fabric API)
+- **Fabric 1.18.2, 1.19.2, 1.20.1 and 1.21.1** (local builds; require Fabric API)
 - **Fabric 26.1.2, 26.2, and 26.3** (local builds; require Fabric API and Java 25)
 - **NeoForge 1.21.1**
 
@@ -113,6 +113,10 @@ logs identify the effective file path. Forge-family builds can also report
 world/serverconfig overrides; Fabric uses the JSON path above.
 
 ## Build artifacts
+
+Use `gradlew.bat buildCscPorts` to package just Forge 1.14.4, 1.15.2,
+1.17.1 and Fabric 1.18.2, 1.21.1 in `output/1.3.20/`. To build a single
+port, use e.g. `gradlew.bat -p project/forge/1.17.1 build`. Neither command uploads files.
 
 Run `gradlew.bat packageAllVersions` from the repository root to build all
 targets. To build just Fabric 1.19.2, run

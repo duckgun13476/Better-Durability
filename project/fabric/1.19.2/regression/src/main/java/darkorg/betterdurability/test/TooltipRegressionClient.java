@@ -6,7 +6,6 @@ import net.fabricmc.loader.api.FabricLoader;
 import net.minecraft.ChatFormatting;
 import net.minecraft.client.Minecraft;
 import net.minecraft.network.chat.Component;
-import net.minecraft.network.chat.contents.TranslatableContents;
 import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.item.Items;
 import net.minecraft.world.item.TooltipFlag;
@@ -28,7 +27,7 @@ public final class TooltipRegressionClient implements ClientModInitializer {
             if (finished || client.getOverlay() != null || client.screen == null) return;
             finished = true;
             runAssertions();
-            client.stop();
+            if (!Boolean.getBoolean("bdc.test.keepClientOpen")) client.stop();
         });
     }
 
@@ -116,8 +115,7 @@ public final class TooltipRegressionClient implements ClientModInitializer {
     }
 
     private static Component findTranslatable(Component component, String key) {
-        if (component.getContents() instanceof TranslatableContents translatable
-                && translatable.getKey().equals(key)) {
+        if (TranslationKey.matches(component, key)) {
             return component;
         }
         for (Component child : component.getSiblings()) {

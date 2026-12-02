@@ -1,0 +1,15 @@
+modLoader="javafml"
+loaderVersion="[28,29)"
+license="${mod_license}"
+[[mods]]
+modId="${mod_id}"
+version="${mod_version}"
+displayName="${mod_name}"
+logoFile="betterdurability.png"
+description='''${mod_description}. On Forge 28.2.3, install MixinBootstrap to load the durability hooks.'''
+[[dependencies.betterdurability]]
+modId="minecraft"
+mandatory=true
+versionRange="[1.14.4,1.15)"
+ordering="NONE"
+side="BOTH"
