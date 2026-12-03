@@ -24,6 +24,12 @@ tasks.register('verifyCommonRules') {
 }
 tasks.named('check') { dependsOn 'verifyCommonRules' }
 
+// A child wrapper does not inherit the parent Gradle command's --init-script.
+ext.bdcNexusChildArgs = {
+    def path = providers.environmentVariable('MC_NEXUS_INIT_SCRIPT').orNull
+    path ? ['--init-script', path] : []
+}
+
 allprojects {
     repositories {
         mavenCentral()
@@ -70,6 +76,7 @@ bdcFabric26Versions.each { String minecraftVersion ->
         args '-g', gradle.gradleUserHomeDir.absolutePath,
                 '-p', targetProjectDir.absolutePath,
                 'build', '--no-daemon', '--console=plain'
+        args bdcNexusChildArgs()
         if (gradle.startParameter.offline) args '--offline'
         if (gradle.startParameter.rerunTasks) args '--rerun-tasks'
         doFirst {
@@ -126,6 +133,7 @@ def cscPortBuilds = ['forge': ['1.14.4','1.15.2','1.17.1'], 'fabric': ['1.18.2',
             }
             args '-p', "project/${loader}/${mc}", '--gradle-user-home', gradle.gradleUserHomeDir.absolutePath,
                     'build', '--no-configuration-cache', '--console=plain'
+            args bdcNexusChildArgs()
             if (gradle.startParameter.offline) args '--offline'
             def paths = project.findProperty('org.gradle.java.installations.paths')
             if (paths) args "-Porg.gradle.java.installations.paths=${paths}"

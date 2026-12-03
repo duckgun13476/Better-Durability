@@ -15,6 +15,7 @@ def bdcLegacyForgeTask = { String name, String description, File projectDirector
                 '-Dnet.minecraftforge.gradle.check.certs=false',
                 '--no-daemon', '--no-configuration-cache', '--console=plain'
         args '--gradle-user-home', gradle.gradleUserHomeDir.absolutePath
+        args rootProject.bdcNexusChildArgs()
         if (gradle.startParameter.offline) args '--offline'
         if (gradle.startParameter.rerunTasks) args '--rerun-tasks'
         def toolchains = project.findProperty('org.gradle.java.installations.paths')
