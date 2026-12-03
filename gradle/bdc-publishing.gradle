@@ -30,14 +30,62 @@ def bdcResolvePublishingRepositoryRoot = {
 
 def bdcPublishingRepositoryRootDir = bdcResolvePublishingRepositoryRoot()
 
+def bdcVaultTasks = [
+        'publishallversions', 'publishall', 'allworkpublishall', 'publishcurseforge',
+        'publishmods', 'publishmodrinth', 'publishinfo', 'publishinfoallversions', 'allworkpublishinfo',
+        'checkpublishremotestatus', 'checkcurseforgepublishstatus', 'checkmodrinthpublishstatus',
+        'syncmodrinthversionenvironment', 'syncmodrinthmetadataallversions'
+] as Set
+boolean bdcNeedsVault = gradle.startParameter.taskNames.any {
+    bdcVaultTasks.contains(it.tokenize(':').last().toLowerCase(Locale.ROOT))
+}
+
 ext.bdcReadPublishingProperties = {
     def propertiesFile = new File(bdcPublishingRepositoryRootDir, 'api.properties')
-    if (!propertiesFile.exists()) {
-        return null
-    }
-
     def properties = new Properties()
-    properties.load(new FileInputStream(propertiesFile))
+    if (propertiesFile.isFile()) {
+        propertiesFile.withInputStream { properties.load(it) }
+    }
+    // Local properties may still supply the separate CurseForge Core read-only key.
+    // Never fall back to old local upload tokens when Vault is unavailable.
+    properties.remove('CF_TOKEN')
+    properties.remove('MODRINTH_TOKEN')
+
+    if (bdcNeedsVault) {
+        if (gradle.startParameter.isConfigurationCacheRequested()) {
+            throw new GradleException('BDC publishing requires --no-configuration-cache to avoid persisting credentials')
+        }
+        def extras = rootProject.extensions.extraProperties
+        if (!extras.has('bdcVaultPublishingCredentials')) {
+            def reader = new File(bdcPublishingRepositoryRootDir, 'tools/bdc-vault-direct.py')
+            def python = System.getProperty('os.name').toLowerCase(Locale.ROOT).contains('windows') ? ['py', '-3', '-B'] : ['python3', '-B']
+            try {
+                Process process = new ProcessBuilder(python + [reader.absolutePath])
+                        .redirectError(ProcessBuilder.Redirect.DISCARD).start()
+                process.outputStream.close()
+                if (!process.waitFor(20, java.util.concurrent.TimeUnit.SECONDS)) {
+                    process.destroyForcibly()
+                    throw new GradleException('BDC Vault credential retrieval timed out')
+                }
+                if (process.exitValue() != 0) {
+                    throw new GradleException('BDC Vault credential retrieval failed; check the BDC AppRole and mc/project/bdc')
+                }
+                def data = new JsonSlurper().parseText(process.inputStream.getText('UTF-8'))
+                if (!(data instanceof Map) || !(data.cf instanceof String) || !data.cf.trim() ||
+                        !(data.mr instanceof String) || !data.mr.trim()) {
+                    throw new GradleException('BDC Vault credentials are missing or invalid')
+                }
+                extras.set('bdcVaultPublishingCredentials', [cf: data.cf, mr: data.mr])
+            } catch (GradleException error) {
+                throw error
+            } catch (Exception ignored) {
+                throw new GradleException('BDC Vault credential retrieval failed')
+            }
+        }
+        def credentials = extras.get('bdcVaultPublishingCredentials')
+        properties.setProperty('CF_TOKEN', credentials.cf)
+        properties.setProperty('MODRINTH_TOKEN', credentials.mr)
+    }
     return properties
 }
 
@@ -352,7 +400,6 @@ ext.bdcReadCurseForgeApiKey = {
     return properties?.getProperty('CF_CORE_API_KEY')
             ?: properties?.getProperty('CF_API_KEY')
             ?: properties?.getProperty('CURSEFORGE_API_KEY')
-            ?: properties?.getProperty('CF_TOKEN')
 }
 
 ext.bdcReadCurseForgeApiKeySource = {
@@ -365,9 +412,6 @@ ext.bdcReadCurseForgeApiKeySource = {
     }
     if (properties?.getProperty('CURSEFORGE_API_KEY') != null) {
         return 'CURSEFORGE_API_KEY'
-    }
-    if (properties?.getProperty('CF_TOKEN') != null) {
-        return 'CF_TOKEN fallback'
     }
     return null
 }
@@ -724,13 +768,9 @@ tasks.register('PublishInfo') {
                 "    displayName = \"${bdcReadPublishDisplayName()}\"\n" +
                 "    releaseType = \"${bdcReadPublishVersionType()}\""
         def properties = bdcReadPublishingProperties()
-        if (properties != null) {
-            println "CF_TOKEN: ${properties.getProperty('CF_TOKEN') == null ? 'missing' : 'present'}"
-            println "CurseForge Core API key source: ${bdcReadCurseForgeApiKeySource() ?: 'missing'}"
-            println "MODRINTH_TOKEN: ${properties.getProperty('MODRINTH_TOKEN') == null ? 'missing' : 'present'}"
-        } else {
-            println "api.properties not exist"
-        }
+        println "Vault CF_TOKEN: ${properties.getProperty('CF_TOKEN') == null ? 'missing' : 'present'}"
+        println "CurseForge Core API key source: ${bdcReadCurseForgeApiKeySource() ?: 'missing'}"
+        println "Vault MODRINTH_TOKEN: ${properties.getProperty('MODRINTH_TOKEN') == null ? 'missing' : 'present'}"
     }
 }
 
