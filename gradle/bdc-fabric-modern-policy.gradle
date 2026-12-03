@@ -1,9 +1,13 @@
 sourceSets.main.java.srcDir file('../modern-common/src/main/java')
-sourceSets.test.java.srcDir file('../modern-common/src/test/java')
+def policyChecks = sourceSets.create('policyChecks') {
+    java.srcDir file('../modern-common/src/test/java')
+    compileClasspath += sourceSets.main.output + sourceSets.main.compileClasspath
+    runtimeClasspath += sourceSets.main.runtimeClasspath
+}
 
 def verifyPolicy = tasks.register('verifyGameplayPolicyJson', JavaExec) {
-    dependsOn tasks.named('testClasses')
-    classpath = sourceSets.test.runtimeClasspath
+    dependsOn tasks.named(policyChecks.classesTaskName)
+    classpath = policyChecks.runtimeClasspath
     mainClass = 'darkorg.betterdurability.fabric.config.GameplayPolicyJsonTest'
     javaLauncher = javaToolchains.launcherFor(java.toolchain)
 }

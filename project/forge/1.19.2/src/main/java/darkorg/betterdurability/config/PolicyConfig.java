@@ -1,5 +1,7 @@
 package darkorg.betterdurability.config;
 
+import betterdurability.shared.DeployerToolRules;
+
 import com.electronwill.nightconfig.core.UnmodifiableConfig;
 import com.electronwill.nightconfig.toml.TomlParser;
 import com.electronwill.nightconfig.toml.TomlWriter;
@@ -68,6 +70,11 @@ public final class PolicyConfig {
     private static void apply(String toml) {
         Map<String, Object> next = new HashMap<>();
         flatten("", new TomlParser().parse(toml), next);
+        // Both local reload and remote sync publish through this snapshot.
+        String consumables = "deployer.consumableItemIds";
+        if (DeployerToolRules.isLegacyDefaultList(next.get(consumables))) {
+            next.put(consumables, DeployerToolRules.DEFAULT_CONSUMABLE_ITEM_IDS);
+        }
         values = Collections.unmodifiableMap(next);
     }
 

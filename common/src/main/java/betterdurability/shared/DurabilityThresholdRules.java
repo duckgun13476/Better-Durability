@@ -29,6 +29,14 @@ public final class DurabilityThresholdRules {
         }
     }
 
+    public static final int MAX_BROKEN_THRESHOLD = maxBrokenThreshold();
+
+    private static int maxBrokenThreshold() {
+        int max = 0;
+        for (Family family : Family.values()) max = Math.max(max, family.brokenThreshold());
+        return max;
+    }
+
     private DurabilityThresholdRules() { }
 
     /** Keeps classification and blacklist checks in the caller; only shared threshold arithmetic lives here. */

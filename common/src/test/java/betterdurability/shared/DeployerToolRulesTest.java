@@ -1,5 +1,6 @@
 package betterdurability.shared;
 
+import java.util.ArrayList;
 import java.util.Collections;
 import java.util.List;
 import java.util.concurrent.atomic.AtomicInteger;
@@ -20,6 +21,10 @@ public final class DeployerToolRulesTest {
         check(!DeployerToolRules.isConsumable(Collections.singletonList("minecraft:wooden_pickaxe"), "ae2:fluix_pickaxe"),
                 "custom list must not receive defaults");
         check(DeployerToolRules.isConsumable(current, "ae2:fluix_pickaxe"), "current list matching changed");
+        List<String> reordered = new ArrayList<>(legacy);
+        Collections.swap(reordered, 0, 1);
+        check(DeployerToolRules.effectiveConsumableItemIds(reordered) == reordered,
+                "reordered custom list must not be migrated");
 
         AtomicInteger probes = new AtomicInteger();
         check(!DeployerToolRules.protectsEnchantedItem(false, () -> { probes.incrementAndGet(); return true; }),
@@ -33,6 +38,6 @@ public final class DeployerToolRulesTest {
                 () -> { probes.addAndGet(10); return true; }), "unenchantable item should remain consumable");
         check(probes.get() == 1, "enchantment-first path lost short-circuit");
         check(DeployerToolRules.protectsEnchantedItem(() -> true, () -> true), "legacy order should protect enchanted item");
-        System.out.println("DeployerToolRules: 13 checks passed");
+        System.out.println("DeployerToolRules: 14 checks passed");
     }
 }

@@ -38,8 +38,13 @@ public final class DeployerToolRules {
 
     /** Retain the existing migration: only an unchanged legacy default expands to the current defaults. */
     public static List<? extends String> effectiveConsumableItemIds(List<? extends String> configuredIds) {
-        return LEGACY_DEFAULT_CONSUMABLE_ITEM_IDS.equals(configuredIds)
+        return isLegacyDefaultList(configuredIds)
                 ? DEFAULT_CONSUMABLE_ITEM_IDS : configuredIds;
+    }
+
+    /** Match the old TOML default exactly, including item order. */
+    public static boolean isLegacyDefaultList(Object configuredIds) {
+        return LEGACY_DEFAULT_CONSUMABLE_ITEM_IDS.equals(configuredIds);
     }
 
     public static boolean isConsumable(List<? extends String> configuredIds, String itemId) {

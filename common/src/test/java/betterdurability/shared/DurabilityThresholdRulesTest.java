@@ -32,6 +32,7 @@ public final class DurabilityThresholdRulesTest {
                 "family protected durability");
         check(true, DurabilityThresholdRules.isBroken(20, 9, DurabilityThresholdRules.Family.CROSSBOW),
                 "crossbow threshold");
-        System.out.println("DurabilityThresholdRules: 13 checks passed");
+        check(9, DurabilityThresholdRules.MAX_BROKEN_THRESHOLD, "highest family threshold");
+        System.out.println("DurabilityThresholdRules: 14 checks passed");
     }
 }

@@ -2,7 +2,27 @@ import org.gradle.jvm.toolchain.JavaLanguageVersion
 
 plugins {
     id 'base'
+    id 'java-base'
 }
+
+def commonRules = sourceSets.create('commonRules') {
+    java.srcDirs = ['common/src/main/java', 'common/src/test/java']
+}
+tasks.named(commonRules.compileJavaTaskName, JavaCompile) {
+    options.release = 8
+}
+def ruleChecks = ['BrokenToolRulesTest', 'DeployerToolRulesTest', 'DurabilityThresholdRulesTest'].collect { suite ->
+    tasks.register("verify${suite}", JavaExec) {
+        dependsOn tasks.named(commonRules.classesTaskName)
+        classpath = commonRules.runtimeClasspath
+        mainClass = "betterdurability.shared.${suite}"
+    }
+}
+tasks.register('verifyCommonRules') {
+    group = 'verification'
+    dependsOn ruleChecks
+}
+tasks.named('check') { dependsOn 'verifyCommonRules' }
 
 allprojects {
     repositories {
@@ -88,7 +108,7 @@ apply from: rootProject.file('gradle/bdc-publishing-root.gradle')
 apply from: rootProject.file('gradle/bdc-discord-publishing.gradle')
 
 tasks.named('packageAllVersions').configure {
-    dependsOn 'packageFabric26Versions'
+    dependsOn 'verifyCommonRules', 'packageFabric26Versions'
 }
 
 // Each port is an independent native Gradle project. Keep the legacy plugin

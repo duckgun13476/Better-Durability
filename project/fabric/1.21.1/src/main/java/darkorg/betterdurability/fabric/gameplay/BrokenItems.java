@@ -21,7 +21,7 @@ public final class BrokenItems {
             return false;
         }
         int remaining = stack.getMaxDamage() - stack.getDamageValue();
-        if (remaining > MAX_BROKEN_THRESHOLD) return false;
+        if (remaining > DurabilityThresholdRules.MAX_BROKEN_THRESHOLD) return false;
         Family family = family(stack);
         return DurabilityThresholdRules.isBroken(stack.getMaxDamage(), remaining, family);
     }
@@ -78,7 +78,6 @@ public final class BrokenItems {
         return Family.OTHER;
     }
 
-    private static final int MAX_BROKEN_THRESHOLD = 9;
 
     private static boolean hasCombatAttributes(ItemStack stack) {
         return stack.getOrDefault(DataComponents.ATTRIBUTE_MODIFIERS,

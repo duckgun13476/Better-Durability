@@ -52,7 +52,7 @@ public final class DeployerToolPolicy {
 
         Item item = stack.getItem();
         List<? extends String> configuredIds = darkorg.betterdurability.config.PolicyConfig.get("deployer.consumableItemIds", DEFAULT_CONSUMABLE_ITEM_IDS);
-        return DeployerToolRules.isConsumable(configuredIds, item.builtInRegistryHolder().key().location().toString());
+        return configuredIds.contains(item.builtInRegistryHolder().key().location().toString());
     }
 
     /** The warning is relevant only when Create can actually consume the item. */

@@ -58,7 +58,7 @@ public final class DeployerToolPolicy {
 
         Item item = stack.getItem();
         List<? extends String> configuredIds = darkorg.betterdurability.config.PolicyConfig.get("deployer.consumableItemIds", DEFAULT_CONSUMABLE_ITEM_IDS);
-        return DeployerToolRules.isConsumable(configuredIds, item.getRegistryName().toString());
+        return configuredIds.contains(item.getRegistryName().toString());
     }
 
     public static boolean shouldShowConsumableWarning(ItemStack stack) {
