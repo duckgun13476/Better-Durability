@@ -203,6 +203,11 @@ tasks.register('armorRegressionJar', Jar) {
     destinationDirectory = layout.buildDirectory.dir('regression')
 }
 reobf { armorRegressionJar {} }
+tasks.named('processRegressionResources') {
+    def modVersion = project.property('mod_version')
+    inputs.property('mod_version', modVersion)
+    filesMatching('META-INF/mods.toml') { expand(mod_version: modVersion) }
+}
 if (project.hasProperty('bdcOnline')) {
     minecraft.runs.client.mods { bdc_armor_regression { source sourceSets.regression } }
     minecraft.runs.server.mods { bdc_armor_regression { source sourceSets.regression } }

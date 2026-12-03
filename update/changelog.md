@@ -1,5 +1,14 @@
 # Changelog
 
+#### v1.3.21 — Beta
+
+- Added Fabric builds for Minecraft 1.18.2, 1.19.2, 1.20.1, 1.21.1, 26.1.2, 26.2, and 26.3.
+- Added Forge builds for Minecraft 1.14.4, 1.15.2, and 1.17.1.
+- Fixed Vein Mining on Forge 1.17.1: when mining the first block makes a tool broken, the chain now stops before mining a neighboring block.
+- Fabric servers can reload the gameplay JSON without reconnecting clients. Optional integrations vary by target; Fabric 26.1.2 supports FTB Ultimine, while 26.2 and 26.3 ship without optional integrations.
+- Unified durability thresholds and Create Deployer defaults across the affected builds. Customized Deployer consumable lists are preserved.
+- Fixed Fabric 26.x build verification and made the optional Maven mirror work for nested builds.
+
 #### v1.3.20 — Beta
 1. Broken hand-held tools and weapons can now mine and perform melee attacks at one quarter of their unenchanted strength across all five targets. 
 2. Broken tool mining speed is capped at an unenchanted stone pickaxe's base speed on the same block, preventing high-stat tools from bypassing the penalty.

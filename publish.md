@@ -1,93 +1,54 @@
 # BetterDurabilityCommunity
 
-## 1.3.20 Beta
+BetterDurabilityCommunity keeps supported tools, weapons, armor, and shields
+from disappearing when their durability runs out. Worn-out equipment enters a
+**Broken** state and can be repaired to restore its effects.
 
-BetterDurabilityCommunity is now available for:
+## What's new in 1.3.21 Beta
 
-- **Forge 1.16.5**
-- **Forge 1.18.2**
-- **Forge 1.19.2**
-- **Forge 1.20.1**
-- **NeoForge 1.21.1**
+This update brings BetterDurabilityCommunity to Fabric and extends support to
+older Forge versions. It also fixes a Forge 1.17.1 Vein Mining issue where a
+tool could mine one extra block after becoming broken on the first block.
 
-This release provides the broken-item system across five maintained targets.
-Supported equipment is preserved at its broken durability threshold instead
-of disappearing.
+### Build compatibility
 
-### Changes
+| Loader | Minecraft versions |
+| --- | --- |
+| Forge | 1.14.4, 1.15.2, 1.16.5, 1.17.1, 1.18.2, 1.19.2, 1.20.1 |
+| Fabric | 1.18.2, 1.19.2, 1.20.1, 1.21.1, 26.1.2, 26.2, 26.3 |
+| NeoForge | 1.21.1 |
 
-- Broken items are clearly marked with a red localized **(Broken)** suffix.
-- Broken armor remains equipped but no longer provides armor or toughness.
-- Broken handheld tools mine and deal direct melee damage at one quarter of
-  their unenchanted strength. Mining speed is capped at an unenchanted stone
-  pickaxe's speed on the same block.
-- Broken tools cannot chain mine with FTB Ultimine, Ore Excavation, or Vein
-  Mining. Active chains stop when the held tool becomes broken.
-- Enchantments are retained; their tooltip entries turn red while the item is
-  broken.
-- Broken Frost Walker boots no longer freeze water until repaired.
-- Broken-tool enchantment effects are suppressed without deleting enchantments;
-  repairing the item restores them.
-- Server policy reloads are atomic and synchronized to connected clients without
-  reconnecting. Logs identify the effective configuration file.
-- Configured Create Deployer consumables disappear when exhausted, while
-  protected tools remain broken and stop the machine.
-- Enchanted Deployer tools are protected by default, even when their item IDs
-  are listed as consumables; this behavior can be changed in the gameplay
-  configuration.
-- The default Deployer consumables include wooden, stone, and iron tools plus
-  all five Applied Energistics 2 Fluix tools on supported versions.
-- The same emergency-tool behavior and chain-mining guards are available on
-  all five maintained targets.
+Choose the file that matches your loader and Minecraft version. Install the
+mod on both the client and server. Fabric builds require Fabric API; Fabric
+26.x builds also require Java 25.
 
-BetterDurabilityCommunity prevents supported tools, weapons, armor, shields,
-and other damageable equipment from disappearing when their durability is
-exhausted. Instead, the item remains in a **broken** state until it is
-repaired.
+## How broken equipment works
 
-Broken equipment no longer provides its normal mining, combat, defense,
-shielding, or relevant enchantment effects. This preserves the item and its
-enchantments while preventing it from being used as if it were intact.
+- Broken items show a localized red **(Broken)** suffix. Enchantments stay on
+  the item, so you don't lose them when it needs repair.
+- On builds with emergency tool use, broken handheld tools can still mine and
+  deal melee damage at reduced strength. Broken armor and shields lose their
+  protective effects.
+- On builds with chain-mining integrations, broken tools cannot start a chain,
+  and a chain stops when the held tool becomes broken.
+- On supported Create versions, configured Deployer consumables disappear when
+  exhausted. Protected tools remain broken and stop the machine. Enchanted
+  tools are protected by default, even when listed as consumables.
 
-## Features
-
-- Keeps supported damageable items from being destroyed at zero durability.
-- Applies broken-item restrictions consistently to tools, weapons, armor, and
-  shields.
-- Supports item and category blacklists/whitelists for server-side control.
-- Handles durability-related enchantment behavior, including Thorns, Soul
-  Speed, and binding equipment.
-- Includes compatibility for Create Deployers and belt deployers, so automation
-  follows the same broken-tool rules as normal player interaction.
-- Warns players when a tool is configured to disappear after a Create Deployer
-  exhausts it.
-- Can protect enchanted tools from Create Deployer consumption, including tools
-  that otherwise appear in the consumable list.
-
-## Compatibility
-
-The current community-maintained release targets **Forge 1.16.5**, **Forge
-1.18.2**, **Forge 1.19.2**, **Forge 1.20.1**, and **NeoForge 1.21.1**.
-
-The mod ID remains `betterdurability` for configuration and world
-compatibility with existing installations.
-
-The project is designed for installation on both the client and server. The
-server enforces broken-item gameplay behavior, while the client provides the
-corresponding names, tooltips, and presentation.
-
-## Project Origin
-
-BetterDurabilityCommunity is a community-maintained fork of
-[Better Durability](https://github.com/Darkorg69/Better-Durability) by
-Darkorg69. It preserves and extends the original MIT-licensed code and assets,
-with continued attribution provided in the included license.
+Optional integrations depend on what is available for each Minecraft version
+and loader. Fabric 26.1.2 integrates with FTB Ultimine; Fabric 26.2 and 26.3
+ship without optional integrations.
 
 ## Configuration
 
-Gameplay settings are server-side; available options and generated filenames
-vary by target version. Loading and reload logs identify the effective file.
-On NeoForge 1.21.1, use `config/betterdurability-server.toml` unless an existing
-`world/serverconfig/betterdurability-server.toml` override is active. Policy
-changes are applied atomically and synchronized to connected clients without
-reconnecting.
+The server controls gameplay policy. Use the generated configuration for your
+version; Fabric uses `config/betterdurability-gameplay.json`. Live policy
+updates are synchronized to connected clients on supported builds. The mod ID
+remains `betterdurability`.
+
+## Project origin
+
+BetterDurabilityCommunity is a community-maintained fork of
+[Better Durability](https://github.com/Darkorg69/Better-Durability) by Darkorg69.
+It preserves and extends the original MIT-licensed code and assets. Attribution
+is included in the project license.

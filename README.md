@@ -13,10 +13,9 @@ baseUrl=https://nexus.example.org/repository
 Without that file, the build uses the project's official repositories. A Nexus
 dependency-transfer failure may fall back online once; `--offline` never goes
 online. Use the native Gradle wrapper directly for `publish`, `run*`, or `test`
-tasks. Nested Gradle processes require the owner's machine-level init bridge;
-third-party checkouts without it are not promised full Nexus routing for child
-processes. Per-repository routing requires Gradle 5.1+; older child wrappers
-continue using their official repositories.
+tasks. The build launcher passes Nexus configuration to nested Gradle wrappers.
+Per-repository routing requires Gradle 5.1+; older child wrappers continue using
+their official repositories.
 
 BetterDurabilityCommunity preserves supported tools and equipment when their
 durability is exhausted. Instead of disappearing, an item enters a **Broken**
@@ -115,7 +114,7 @@ world/serverconfig overrides; Fabric uses the JSON path above.
 ## Build artifacts
 
 Use `gradlew.bat buildCscPorts` to package just Forge 1.14.4, 1.15.2,
-1.17.1 and Fabric 1.18.2, 1.21.1 in `output/1.3.20/`. To build a single
+1.17.1 and Fabric 1.18.2, 1.21.1 in `output/<mod version>/`. To build a single
 port, use e.g. `gradlew.bat -p project/forge/1.17.1 build`. Neither command uploads files.
 
 Run `gradlew.bat packageAllVersions` from the repository root to build all
@@ -168,6 +167,10 @@ per game version and writes its XML report to
 Publication and artifact verification read from this directory too. `output/`
 is ignored by Git; normal `clean` tasks retain these versioned artifacts while
 removing project-local build intermediates.
+
+The current automated CurseForge and Modrinth tasks cover Forge 1.16.5,
+1.18.2, 1.19.2, 1.20.1, and NeoForge 1.21.1. The other targets are included in
+the local package matrix, but are not wired into automated publication.
 
 ## Project origin
 

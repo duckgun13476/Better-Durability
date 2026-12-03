@@ -47,7 +47,7 @@ ext.bdcReadPrimaryChangelog = {
         return ''
     }
     String text = changelogFile.getText('UTF-8')
-    def matcher = text =~ /(?ms)\A(####\s+v[^\n]+.*?)(?=\n####\s+v|\z)/
+    def matcher = text =~ /(?ms)^(####[ \t]+v[^\r\n]+.*?)(?=^####[ \t]+v|\z)/
     return matcher.find() ? matcher.group(1).trim() : text.trim()
 }
 

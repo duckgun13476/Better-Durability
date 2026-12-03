@@ -8,6 +8,6 @@ displayName="BDC isolated armor regression"
 [[dependencies.bdc_armor_regression]]
 modId="betterdurability"
 mandatory=true
-versionRange="[1.3.20]"
+versionRange="[${mod_version}]"
 ordering="AFTER"
 side="BOTH"
