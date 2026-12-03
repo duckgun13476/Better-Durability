@@ -1,4 +1,8 @@
 def bdcPublishableProjects = [':forge-1.16.5', ':forge-1.18.2', ':forge-1.19.2', ':forge-1.20.1', ':neoforge-1.21.1']
+def bdcAdditionalTargets = gradle.ext.bdcAdditionalPublicationTargets.collectMany { loader, versions ->
+    versions.collect { mc -> [path: ":publish-${loader}-${mc}".toString(), build: ":${loader}${mc.replace('.', '')}Build".toString()] }
+}
+bdcPublishableProjects.addAll(bdcAdditionalTargets.collect { it.path })
 def bdcForge1165Dir = rootProject.file('project/forge/1.16.5')
 def bdcForge1182Dir = rootProject.file('project/forge/1.18.2')
 def bdcForge1192Dir = rootProject.file('project/forge/1.19.2')
@@ -50,6 +54,15 @@ def bdcStandaloneBuilds = [
         ':forge-1.19.2': bdcForge1192Build
 ]
 
+bdcAdditionalTargets.each { target ->
+    // These Fabric targets are included builds, not child-wrapper Exec tasks.
+    def producer = target.path in [':publish-fabric-1.19.2', ':publish-fabric-1.20.1']
+            ? gradle.includedBuild(target.path.substring(':publish-'.length())).task(':build')
+            : target.build
+    rootProject.project(target.path).tasks.matching { it.name == 'verifyPublishArtifact' }.configureEach {
+        dependsOn producer
+    }
+}
 bdcStandaloneBuilds.each { publicationPath, standaloneBuild ->
     rootProject.project(publicationPath).tasks.configureEach { Task task ->
         if (task.name == 'verifyPublishArtifact') {
@@ -64,6 +77,12 @@ gradle.projectsEvaluated {
     Task previousModrinthTask = null
 
     bdcPublishableProjects.collect { rootProject.project(it) }.each { targetProject ->
+        targetProject.tasks.matching { it.name == 'verifyPublishPlan' }.configureEach {
+            mustRunAfter ':packageAllVersions'
+        }
+        targetProject.tasks.matching { it.name in ['publishCurseForge', 'publishMods', 'publishModrinth', 'syncModrinthVersionEnvironment'] }.configureEach {
+            mustRunAfter ':verifyPublishPlanAllVersions'
+        }
         Task curseForgeTask = targetProject.tasks.findByName('publishCurseForge')
         Task modrinthTask = targetProject.tasks.findByName('publishModrinth')
         Task publishModsTask = targetProject.tasks.findByName('publishMods')
@@ -101,6 +120,12 @@ tasks.register('publishInfoAllVersions') {
     dependsOn bdcPublishableProjects.collect { "${it}:publishInfo" }
 }
 
+tasks.register('verifyPublishPlanAllVersions') {
+    group = 'Publishing'
+    description = 'Checks all local release artifacts and platform payloads without uploading.'
+    dependsOn bdcPublishableProjects.collect { "${it}:verifyPublishPlan" }
+}
+
 tasks.register('syncModrinthMetadataAllVersions') {
     group = 'Publishing'
     description = 'Sets and verifies Modrinth environment metadata for every published target without uploading files.'
@@ -109,7 +134,15 @@ tasks.register('syncModrinthMetadataAllVersions') {
 
 tasks.register('publishAllVersions') {
     group = 'Publishing'
-    description = 'Publishes all five supported Forge and NeoForge versions.'
-    dependsOn 'packageAllVersions'
+    description = 'Publishes all maintained Forge, NeoForge, and Fabric targets.'
+    dependsOn 'packageAllVersions', 'verifyPublishPlanAllVersions'
     dependsOn bdcPublishableProjects.collect { "${it}:publishAll" }
+}
+
+// Ordering constraints keep the preflight ahead of uploads in the aggregate.
+// Do not allow Gradle to continue with uploads if any target fails its checks.
+gradle.taskGraph.whenReady { graph ->
+    if (graph.hasTask(':publishAllVersions') && gradle.startParameter.continueOnFailure) {
+        throw new GradleException('Do not use --continue with publishAllVersions.')
+    }
 }

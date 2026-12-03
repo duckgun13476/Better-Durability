@@ -28,3 +28,17 @@ project(':forge-1.18.2').projectDir = file('publication/forge/1.18.2')
 project(':forge-1.19.2').projectDir = file('publication/forge/1.19.2')
 project(':forge-1.20.1').projectDir = file('project/forge/1.20.1')
 project(':neoforge-1.21.1').projectDir = file('project/neoforge/1.21.1')
+
+def additionalPublications = [
+        forge : ['1.14.4', '1.15.2', '1.17.1'],
+        fabric: ['1.18.2', '1.19.2', '1.20.1', '1.21.1', '26.1.2', '26.2', '26.3']
+]
+additionalPublications.each { loader, versions ->
+    versions.each { mc ->
+        // Avoid colliding with standalone Fabric builds in this composite.
+        String name = "publish-${loader}-${mc}"
+        include name
+        project(":${name}").projectDir = file("publication/${loader}/${mc}")
+    }
+}
+gradle.ext.bdcAdditionalPublicationTargets = additionalPublications

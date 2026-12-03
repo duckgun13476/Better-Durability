@@ -1,0 +1,20 @@
+apply plugin: 'java'
+apply plugin: 'me.modmuss50.mod-publish-plugin'
+apply from: rootProject.file('gradle/load-version-properties.gradle')
+
+String loader = projectDir.parentFile.name
+ext.bdc_publish_loader_id = loader
+ext.bdc_publish_curseforge_loaders = loader
+ext.bdc_publish_modrinth_loaders = loader
+ext.bdc_publish_curseforge_upload_endpoint = 'https://minecraft.curseforge.com'
+ext.bdc_publish_curseforge_use_version_names = true
+if (!project.hasProperty('publish_version')) ext.publish_version = 'beta'
+
+if (loader == 'fabric') {
+    ext.bdc_publish_required_dependencies = 'P7dR8mSH'
+    ext.bdc_publish_curseforge_required_dependencies = 'fabric-api'
+}
+
+// Only the corresponding product build writes the installable JAR.
+tasks.named('jar').configure { enabled = false }
+apply from: rootProject.file('gradle/bdc-publishing.gradle')

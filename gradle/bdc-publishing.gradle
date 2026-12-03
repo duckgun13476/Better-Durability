@@ -614,13 +614,29 @@ ext.bdcReadCurseForgeUploadVersionIds = {
 }
 
 ext.bdcReadCurseForgeUploadMetadata = {
-    return [
+    Map metadata = [
             changelog    : bdcReadPrimaryChangelog(),
             changelogType: 'markdown',
             displayName  : bdcReadPublishDisplayName(),
-            releaseType  : bdcReadPublishVersionType(),
-            gameVersions : bdcReadCurseForgeUploadVersionIds()
+            releaseType  : bdcReadPublishVersionType()
     ]
+    if (bdcReadBooleanProperty('bdc_publish_curseforge_use_version_names', false)) {
+        // The author upload API also accepts names; no catalog IDs are needed
+        // for newly supported Minecraft versions.
+        Map<String, String> loaderNames = [forge: 'Forge', fabric: 'Fabric', neoforge: 'NeoForge']
+        def loaders = bdcReadPublishCurseForgeLoaders().collect { String loader ->
+            if (!loaderNames.containsKey(loader)) throw new GradleException("Unknown CurseForge loader '${loader}' in ${project.path}")
+            loaderNames[loader]
+        }
+        metadata.gameVersionNames = ([minecraft_version.toString(), 'Client', 'Server'] + loaders).unique()
+    } else {
+        metadata.gameVersions = bdcReadCurseForgeUploadVersionIds()
+    }
+    def required = bdcReadStringListProperty('bdc_publish_curseforge_required_dependencies')
+    if (!required.isEmpty()) {
+        metadata.relations = [projects: required.collect { [slug: it, type: 'requiredDependency'] }]
+    }
+    return metadata
 }
 
 ext.bdcWriteMultipartTextPart = { OutputStream output, String boundary, String name, String content, String contentType ->
@@ -715,6 +731,29 @@ tasks.register('PublishInfo') {
         } else {
             println "api.properties not exist"
         }
+    }
+}
+
+tasks.register('verifyPublishPlan') {
+    group = 'Publishing'
+    description = 'Checks the local final artifact and platform metadata without contacting either platform.'
+    doLast {
+        File artifact = bdcVerifyPublishArtifactFile()
+        def curseforge = bdcReadCurseForgeUploadMetadata()
+        String loader = bdcReadPublishLoaderId()
+        if (bdcReadPublishCurseForgeLoaders() != [loader] ||
+                bdcReadPublishModrinthLoaders() != [loader] ||
+                !curseforge.changelog.startsWith("#### v${mod_version} ")) {
+            throw new GradleException("Publication plan does not match the current loader or release notes in ${project.path}")
+        }
+        logger.lifecycle('BDC publication plan: ' + JsonOutput.toJson([
+                version: bdcReadPublishVersionId(), releaseType: bdcReadPublishVersionType(),
+                minecraft: minecraft_version.toString(), loader: loader, artifact: artifact.name,
+                curseforgeVersions: curseforge.gameVersionNames ?: curseforge.gameVersions,
+                curseforgeRelations: curseforge.relations?.projects ?: [],
+                modrinthRequired: bdcReadPublishRequiredDependencies(),
+                modrinthEnvironment: project.findProperty('bdc_publish_modrinth_environment')
+        ]))
     }
 }
 

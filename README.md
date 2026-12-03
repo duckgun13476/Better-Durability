@@ -28,8 +28,8 @@ their normal performance.
 - **Forge 1.18.2**
 - **Forge 1.19.2**
 - **Forge 1.20.1**
-- **Fabric 1.18.2, 1.19.2, 1.20.1 and 1.21.1** (local builds; require Fabric API)
-- **Fabric 26.1.2, 26.2, and 26.3** (local builds; require Fabric API and Java 25)
+- **Fabric 1.18.2, 1.19.2, 1.20.1 and 1.21.1** (require Fabric API)
+- **Fabric 26.1.2, 26.2, and 26.3** (require Fabric API and Java 25)
 - **NeoForge 1.21.1**
 
 Install the mod on both the client and server. The server enforces gameplay
@@ -168,9 +168,10 @@ Publication and artifact verification read from this directory too. `output/`
 is ignored by Git; normal `clean` tasks retain these versioned artifacts while
 removing project-local build intermediates.
 
-The current automated CurseForge and Modrinth tasks cover Forge 1.16.5,
-1.18.2, 1.19.2, 1.20.1, and NeoForge 1.21.1. The other targets are included in
-the local package matrix, but are not wired into automated publication.
+The automated CurseForge and Modrinth tasks cover all targets listed above.
+After packaging, run `gradlew.bat verifyPublishPlanAllVersions` to check all
+local artifacts and platform metadata without uploading. The actual upload
+entry point is `publishAllVersions`; it runs packaging and preflight first.
 
 ## Project origin
 

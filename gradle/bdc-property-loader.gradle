@@ -36,6 +36,10 @@ String relativeProjectPath = repositoryRoot.toPath().relativize(project.projectD
         .replace('\\', '-')
         .replace('/', '-')
 File versionProperties = new File(repositoryRoot, "gradle/bdc-versions/${relativeProjectPath}.properties")
+if (!versionProperties.isFile() && relativeProjectPath.startsWith('publication-')) {
+    String buildTarget = relativeProjectPath.replaceFirst(/^publication-/, 'project-')
+    versionProperties = new File(repositoryRoot, "gradle/bdc-versions/${buildTarget}.properties")
+}
 if (!versionProperties.isFile()) {
     throw new GradleException("Missing BDC version properties for ${project.path}: ${versionProperties.absolutePath}")
 }
